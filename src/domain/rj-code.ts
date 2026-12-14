@@ -1,7 +1,15 @@
 export type RjCode = string & { readonly __brand: 'RjCode' };
 
-const RJ_CODE_PATTERN = /^(?:R[JE]|[VB]J)\d{6}(?:\d{2})?$/i;
-export const RJ_CODE_SEARCH_PATTERN = /(?:R[JE]|[VB]J)\d{6}(?:\d{2})?/gi;
+const searchPattern = /(?:R[JE]|[VB]J)\d{6}(?:\d{2})?/i;
+const RJ_CODE_PATTERN = new RegExp('^' + searchPattern.source + '$', 'i');
+
+export function hasRjCode(input: string): boolean {
+  return searchPattern.test(input);
+}
+
+export function matchRjCodes(input: string) {
+  return input.matchAll(new RegExp(searchPattern.source, 'gi'));
+}
 
 export function parseRjCode(input: string): RjCode | null {
   const normalized = input.trim().toUpperCase();
@@ -9,9 +17,8 @@ export function parseRjCode(input: string): RjCode | null {
 }
 
 export function findRjCodes(input: string): RjCode[] {
-  const matches = input.match(RJ_CODE_SEARCH_PATTERN) ?? [];
   const unique = new Set<RjCode>();
-  for (const match of matches) {
+  for (const [match] of matchRjCodes(input)) {
     const code = parseRjCode(match);
     if (code) unique.add(code);
   }

@@ -6,9 +6,14 @@ export interface TextClipboard {
 
 export class GmTextClipboard implements TextClipboard {
   async writeText(value: string): Promise<void> {
-    if (typeof GM_setClipboard !== 'function') {
-      throw new AppError('network', 'GM_setClipboard is unavailable');
+    if (typeof GM_setClipboard === 'function') {
+      try {
+        return await GM_setClipboard(value, 'text');
+      } catch {
+        // Try the browser clipboard when the userscript manager denies access.
+      }
     }
-    await GM_setClipboard(value, 'text');
+    if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(value);
+    throw new AppError('network', 'Clipboard unavailable');
   }
 }

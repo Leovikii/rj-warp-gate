@@ -53,18 +53,12 @@ interface GmModernApi {
   xmlHttpRequest(options: GmRequestOptions): GmRequestHandle | void;
 }
 
-interface GmInfo {
-  script: { name: string };
-}
-
 declare const GM: GmModernApi | undefined;
-declare const GM_info: GmInfo | undefined;
 declare function GM_xmlhttpRequest(options: GmRequestOptions): GmRequestHandle | void;
 declare function GM_getValue<T>(key: string, fallback?: T): T | Promise<T>;
 declare function GM_setValue<T>(key: string, value: T): void | Promise<void>;
 declare function GM_deleteValue(key: string): void | Promise<void>;
 declare function GM_listValues(): string[] | Promise<string[]>;
 declare function GM_setClipboard(value: string, type?: string): void | Promise<void>;
-declare function GM_openInTab(url: string, options?: unknown): unknown;
-declare function GM_registerMenuCommand(label: string, callback: () => void): number;
-declare function GM_unregisterMenuCommand(id: number): void;
+declare function GM_registerMenuCommand(label: string, callback: () => void): string | number;
+declare function GM_unregisterMenuCommand(id: string | number): void;

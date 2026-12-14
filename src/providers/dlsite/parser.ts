@@ -10,6 +10,7 @@ const record = (value: unknown): UnknownRecord =>
 const text = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() ? value.trim() : null;
 const number = (value: unknown): number | null => {
+  if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return null;
   const parsed = typeof value === 'number' ? value : Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 };
@@ -85,16 +86,4 @@ export function parseDlsiteApi1Payload(payload: unknown, rjCode: RjCode): WorkSu
   const root = record(payload);
   const data = record(root[rjCode] ?? payload);
   return parseDlsiteApi2Payload(data, rjCode);
-}
-
-export function formatFileSize(bytes: number | null): string | null {
-  if (bytes === null || bytes < 0) return null;
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  let value = bytes;
-  let index = 0;
-  while (value >= 1024 && index < units.length - 1) {
-    value /= 1024;
-    index += 1;
-  }
-  return `${Math.round(value * 100) / 100}${units[index]}`;
 }

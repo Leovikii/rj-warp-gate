@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { PopupController } from '../../application/popup-controller';
 import type { ResourceController } from '../../application/resource-controller';
-import { formatFileSize } from '../../providers/dlsite/parser';
+import { formatFileSize } from '../../domain/file-size';
 import { useExternalStore } from '../hooks/use-external-store';
 import { usePopupPosition } from '../hooks/use-popup-position';
 import { PopupPanel } from '../components/popup-panel';
 import { ActionButton } from '../components/action-button';
 import { Badge } from '../components/badge';
 import { Cover } from '../components/cover';
-import { localize } from '../../config/localization';
+import { localize, localizeError } from '../../config/localization';
 import type { TextClipboard } from '../../infrastructure/gm/clipboard';
 import { normalizeDateOnly } from '../../domain/date';
 
@@ -68,8 +68,18 @@ export function SouthPlusApp({ popup, resources, clipboard, cancelHide, startHid
       onMouseLeave={startHide}
     >
       {loading && <LoadingCard />}
-      {error && <StatusMessage title={localize('search_failed')} message={error.message} />}
-      {state.work.status === 'empty' && <StatusMessage title={localize('no_resources')} />}
+      {error && <div class="rwg-status">
+        <strong>{localize('search_failed')}</strong>
+        <small>{localizeError(error.kind)}</small>
+        <button class="rwg-retry" type="button" disabled={resources.isBusy()} onClick={() => {
+          if (!popupState.code) return;
+          const resourceProviderIds = Object.entries(state.resources)
+            .filter(([id, result]) => id !== 'southplus' && (result.status === 'error' || result.status === 'empty'))
+            .map(([id]) => id);
+          void resources.refresh(popupState.code, { resourceProviderIds });
+        }}>{localize('click_to_retry')}</button>
+      </div>}
+      {state.work.status === 'empty' && <div class="rwg-status">{localize('no_resources')}</div>}
       {work && (
         <div class="rwg-work">
           <div class="rwg-work__hero">
@@ -153,10 +163,6 @@ function SkeletonInfo({ chips }: { chips: number }) {
       </div>
     </div>
   );
-}
-
-function StatusMessage({ title, message }: { title: string; message?: string }) {
-  return <div class="rwg-status"><strong>{title}</strong>{message && <small>{message}</small>}</div>;
 }
 
 function localizeWorkType(id: number, fallback: string): string {

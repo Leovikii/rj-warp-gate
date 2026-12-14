@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseRjCode } from '../../src/domain/rj-code';
-import { formatFileSize, parseDlsiteApi2Payload } from '../../src/providers/dlsite/parser';
+import { formatFileSize } from '../../src/domain/file-size';
+import { mergeDlsiteApi1, parseDlsiteApi2Payload } from '../../src/providers/dlsite/parser';
 
 describe('DLsite parser', () => {
   it('normalizes a work summary', () => {
@@ -25,4 +26,13 @@ describe('DLsite parser', () => {
     });
     expect(formatFileSize(summary.fileSize)).toBe('1MB');
   });
+});
+
+it.each([null, undefined, '', '  ', false, true, {}])('merges missing numbers (%j) and preserves zero', (value) => {
+  const work = parseDlsiteApi2Payload({
+    work_name: 'Test', dl_count: 0, rate_average_2dp: value, contents_file_size: value,
+  }, parseRjCode('RJ123456')!);
+  expect(work.fileSize).toBeNull();
+  expect(mergeDlsiteApi1(work, { dl_count: 4, rate_average_2dp: '4.7', contents_file_size: 128 }))
+    .toMatchObject({ sales: 0, ratingAverage: 4.7, fileSize: 128 });
 });

@@ -142,7 +142,7 @@
 @keyframes rwg-shimmer { to { background-position:-200% 0; } }
 @keyframes rwg-pulse { 50% { opacity:.5; } }
 @media (prefers-reduced-motion:reduce) { .rwg-popup,.rwg-fab,.rwg-action,.rwg-retry,.rwg-provider-control,.rwg-skeleton,.rwg-results-scrollbar,.rwg-results .rwg-external-icon { animation:none!important; transition:none!important; } }
-.rwg-popup.rwg-popup--mobile { contain:layout paint style; width:var(--rwg-popup-width,100vw)!important; max-width:var(--rwg-popup-width,100vw)!important; left:var(--rwg-popup-left,0)!important; right:auto!important; top:auto!important; bottom:var(--rwg-popup-bottom,0)!important; max-height:var(--rwg-popup-max-height,calc(100dvh - 12px))!important; margin:0!important; border-radius:20px 20px 0 0; padding:14px; transform:scale(var(--rwg-popup-inverse-scale,1)); transform-origin:left bottom; animation:rwg-sheet-in .18s ease-out; }
+.rwg-popup.rwg-popup--mobile { contain:layout paint style; width:var(--rwg-popup-width,100vw)!important; max-width:var(--rwg-popup-width,100vw)!important; left:var(--rwg-popup-left,0)!important; right:auto!important; top:auto!important; bottom:var(--rwg-popup-bottom,0)!important; max-height:var(--rwg-sheet-limit,var(--rwg-popup-max-height,calc(100dvh - 12px)))!important; margin:0!important; border-radius:20px 20px 0 0; padding:14px; transform:scale(var(--rwg-popup-inverse-scale,1)); transform-origin:left bottom; animation:rwg-sheet-in .18s ease-out; }
 .rwg-popup.rwg-popup--closing { pointer-events:none; animation:rwg-out .16s ease-in forwards; }
 .rwg-popup.rwg-popup--mobile.rwg-popup--closing { animation:rwg-sheet-out .18s ease-in forwards; }
 .rwg-popup.rwg-popup--mobile.rwg-popup--work { max-height:var(--rwg-work-popup-max-height,50dvh)!important; padding:13px; border-radius:20px 20px 0 0; }
@@ -171,10 +171,10 @@
 .rwg-popup--mobile .rwg-provider-heading { min-height:51px; }
 .rwg-popup--mobile .rwg-provider-control { width:36px; height:36px; border-radius:10px; }
 .rwg-popup--mobile .rwg-results { max-height:min(300px,48dvh); }
+.rwg-root .rwg-fab.is-open.rwg-fab--mobile { top:auto!important; bottom:var(--rwg-sheet-offset,12px)!important; cursor:pointer; }
+.rwg-root .rwg-fab[data-rwg-hidden] { visibility:hidden; pointer-events:none; }
 @media (max-width:768px) {
-  .rwg-root .rwg-fab { right:12px!important; bottom:12px!important; min-height:52px; padding:7px 13px 7px 8px; border-radius:27px; }
-  .rwg-root .rwg-fab[style] { right:var(--rwg-fab-right,auto)!important; bottom:var(--rwg-fab-bottom,auto)!important; }
-  .rwg-root .rwg-fab.is-open { opacity:0; pointer-events:none; }
+  .rwg-root .rwg-fab { right:var(--rwg-fab-right,12px)!important; bottom:var(--rwg-fab-bottom,12px)!important; min-height:52px; padding:7px 13px 7px 8px; border-radius:27px; }
   .rwg-fab__brand { width:32px; height:32px; }
   .rwg-fab__sources { gap:4px; }
   .rwg-fab__source { min-height:25px; padding:4px 7px; font-size:10px; }

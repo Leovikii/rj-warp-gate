@@ -1,3 +1,4 @@
+import { readPopupViewportState } from './use-popup-position';
 import type { JSX } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { KeyValueStorage } from '../../infrastructure/storage/key-value-storage';
@@ -64,7 +65,7 @@ export function useMobileFabPosition(storage: KeyValueStorage) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const drag = useRef<DragState | null>(null);
   const suppressClick = useRef(false);
-  const [mobile, setMobile] = useState(() => window.innerWidth <= 768);
+  const [mobile, setMobile] = useState(() => readPopupViewportState().mobile);
   const mobileRef = useRef(mobile);
   const [position, setPosition] = useState<FabPosition | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -91,7 +92,7 @@ export function useMobileFabPosition(storage: KeyValueStorage) {
 
   useEffect(() => {
     const resize = () => {
-      const nextMobile = window.innerWidth <= 768;
+      const nextMobile = readPopupViewportState().mobile;
       if (nextMobile !== mobileRef.current) {
         mobileRef.current = nextMobile;
         setMobile(nextMobile);
@@ -103,7 +104,11 @@ export function useMobileFabPosition(storage: KeyValueStorage) {
         : current);
     };
     window.addEventListener('resize', resize, { passive: true });
-    return () => window.removeEventListener('resize', resize);
+    window.visualViewport?.addEventListener('resize', resize, { passive: true });
+    return () => {
+      window.removeEventListener('resize', resize);
+      window.visualViewport?.removeEventListener('resize', resize);
+    };
   }, []);
 
   const onPointerDown = (event: JSX.TargetedPointerEvent<HTMLButtonElement>) => {
@@ -161,6 +166,7 @@ export function useMobileFabPosition(storage: KeyValueStorage) {
   } as JSX.CSSProperties) : undefined, [position]);
 
   return {
+    mobile,
     buttonRef,
     style,
     position,

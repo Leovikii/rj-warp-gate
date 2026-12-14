@@ -5,6 +5,7 @@ const SCROLLBAR_FADE_DELAY_MS = 850;
 const MIN_THUMB_HEIGHT = 32;
 
 interface OverlayScrollAreaProps {
+  contentKey?: readonly unknown[];
   children: ComponentChildren;
 }
 
@@ -14,7 +15,7 @@ interface DragState {
   startScrollTop: number;
 }
 
-export function OverlayScrollArea({ children }: OverlayScrollAreaProps) {
+export function OverlayScrollArea({ children, contentKey }: OverlayScrollAreaProps) {
   const shellRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -77,7 +78,7 @@ export function OverlayScrollArea({ children }: OverlayScrollAreaProps) {
 
   useEffect(() => {
     updateScrollbar(true);
-  });
+  }, [contentKey ?? children]);
 
   useEffect(() => {
     const list = listRef.current;

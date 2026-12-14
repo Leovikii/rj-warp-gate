@@ -1,9 +1,11 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Cover } from '../../src/ui/components/cover';
 import { ActionButton } from '../../src/ui/components/action-button';
 import { OverlayScrollArea } from '../../src/ui/components/overlay-scroll-area';
 import { PopupPanel } from '../../src/ui/components/popup-panel';
 import {
+  usePopupViewport,
   calculateAttachedPopupPosition,
   hasMobileUserAgent,
   resolveLayoutViewportHeight,
@@ -359,4 +361,32 @@ describe('Preact shared components', () => {
       coarsePointer: false,
     }).mobile).toBe(false);
   });
+});
+
+it('stops showing a placeholder on error or an already complete image', () => {
+  const complete = vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(false);
+  const { container, rerender } = render(<Cover src="/missing" alt="cover" />);
+  expect(container.querySelector('.rwg-skeleton')).toBeTruthy();
+  fireEvent.error(screen.getByAltText('cover'));
+  expect(container.querySelector('.rwg-skeleton')).toBeNull();
+  complete.mockReturnValue(true);
+  rerender(<Cover src="/cached" alt="cover" />);
+  expect(container.querySelector('.rwg-skeleton')).toBeNull();
+});
+
+it('ignores unchanged viewport events and Escape after close', () => {
+  const close = vi.fn();
+  const renders = vi.fn();
+  function Probe() {
+    usePopupViewport();
+    renders();
+    return null;
+  }
+  const { rerender } = render(<><Probe /><PopupPanel display onClose={close}>Body</PopupPanel></>);
+  fireEvent(window, new Event('resize'));
+  expect(renders).toHaveBeenCalledOnce();
+  fireEvent.keyDown(document, { key: 'Escape' });
+  rerender(<PopupPanel display={false} onClose={close}>Body</PopupPanel>);
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(close).toHaveBeenCalledOnce();
 });

@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { enhanceSouthPlusNode, setSouthPlusMobileLayoutClass } from '../../src/sites/southplus/adapter';
+import { PopupController } from '../../src/application/popup-controller';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { enhanceSouthPlusNode, initSouthPlus, setSouthPlusMobileLayoutClass } from '../../src/sites/southplus/adapter';
 
 describe('South Plus DOM enhancer', () => {
   beforeEach(() => {
@@ -39,4 +40,38 @@ describe('South Plus DOM enhancer', () => {
     expect(document.querySelectorAll('.rwg-rj-link')).toHaveLength(1);
     expect(document.body.textContent).toBe('RJ123456');
   });
+});
+
+it('skips editable subtrees and direct text mutations and recognizes Taiwan links', () => {
+  const link = '<a href="https://www.dlsite.com.tw/work/=/product_id/RJ123456.html?ref=RJ888888">work</a>';
+  document.body.innerHTML = '<div contenteditable><b>RJ000001</b>' + link + '</div>' + link;
+  const text = document.createTextNode('RJ654321');
+  document.querySelector('b')?.append(text);
+  enhanceSouthPlusNode(text);
+  enhanceSouthPlusNode(document.body);
+  expect(document.querySelectorAll('.rwg-rj-link')).toHaveLength(1);
+  expect(document.body.lastElementChild?.getAttribute('data-rwg-code')).toBe('RJ123456');
+});
+
+it('keeps the popup open if a clicked control is removed before bubbling', () => {
+  document.body.innerHTML = '<p>RJ123456</p>';
+  const close = vi.spyOn(PopupController.prototype, 'unpinAndClose');
+  const dispose = initSouthPlus();
+  try {
+    document.querySelector<HTMLElement>('.rwg-rj-link')?.click();
+    const button = document.createElement('button');
+    document.getElementById('rwg-southplus-root')?.append(button);
+    button.onclick = (event) => {
+      // Browsers retain the dispatch path. Happy DOM rebuilds it from live parents.
+      const path = event.composedPath();
+      button.remove();
+      vi.spyOn(event, 'composedPath').mockReturnValue(path);
+    };
+    button.click();
+    expect(close).not.toHaveBeenCalled();
+    document.body.click();
+    expect(close).toHaveBeenCalledOnce();
+  } finally {
+    dispose();
+  }
 });

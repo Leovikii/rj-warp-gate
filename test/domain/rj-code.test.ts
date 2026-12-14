@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findRjCodes, parseRjCode } from '../../src/domain/rj-code';
+import { findRjCodes, hasRjCode, parseRjCode } from '../../src/domain/rj-code';
 
 describe('RJ code', () => {
   it.each(['RJ123456', 'rj01234567', 'RE123456', 'VJ12345678', 'BJ999999'])(
@@ -20,3 +20,6 @@ describe('RJ code', () => {
   });
 });
 
+it('checks consecutive codes without a shared cursor', () => {
+  expect(['RJ123456', 'RJ123456', '-', 'bj654321'].map(hasRjCode)).toEqual([true, true, false, true]);
+});

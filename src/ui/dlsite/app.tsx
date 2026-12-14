@@ -4,7 +4,7 @@ import type { ResourceController } from '../../application/resource-controller';
 import { useExternalStore } from '../hooks/use-external-store';
 import { PopupPanel } from '../components/popup-panel';
 import { ExternalLinkIcon } from '../components/action-button';
-import { localize } from '../../config/localization';
+import { localize, localizeError } from '../../config/localization';
 import type { KeyValueStorage } from '../../infrastructure/storage/key-value-storage';
 import { useMobileFabPosition } from '../hooks/use-mobile-fab-position';
 import type { DiagnosticReportSource } from '../../infrastructure/logging/diagnostics';
@@ -36,7 +36,7 @@ export function DlsiteApp({ code, controller, storage, diagnostics, clipboard }:
     hideTimer.current = null;
   };
   const startHide = () => {
-    if (window.innerWidth <= 768) return;
+    if (fab.mobile) return;
     cancelHide();
     hideTimer.current = window.setTimeout(() => setOpen(false), 300);
   };
@@ -75,7 +75,7 @@ export function DlsiteApp({ code, controller, storage, diagnostics, clipboard }:
 
   const click = () => {
     if (!fab.consumeClick()) return;
-    if (window.innerWidth > 768) {
+    if (!fab.mobile) {
       setOpen(true);
       return;
     }
@@ -103,15 +103,15 @@ export function DlsiteApp({ code, controller, storage, diagnostics, clipboard }:
     <>
       <button
         ref={fab.buttonRef}
-        class={`rwg-fab${loading ? ' is-loading' : ''}${fab.dragging ? ' is-dragging' : ''}${open ? ' is-open' : ''}`}
+        class={`rwg-fab${fab.mobile ? ' rwg-fab--mobile' : ''}${loading ? ' is-loading' : ''}${fab.dragging ? ' is-dragging' : ''}${open ? ' is-open' : ''}`}
         style={fab.style}
         type="button"
-        onPointerDown={fab.onPointerDown}
+        onPointerDown={open && fab.mobile ? undefined : fab.onPointerDown}
         onPointerMove={fab.onPointerMove}
         onPointerUp={fab.onPointerUp}
         onPointerCancel={fab.onPointerCancel}
         onMouseEnter={() => {
-          if (window.innerWidth > 768) {
+          if (!fab.mobile) {
             cancelHide();
             setOpen(true);
           }
@@ -140,6 +140,7 @@ export function DlsiteApp({ code, controller, storage, diagnostics, clipboard }:
         className="rwg-popup--resources"
         position={popupPosition}
         onClose={() => setOpen(false)}
+        triggerRef={fab.buttonRef}
         dismissOnMobileOutsidePress
         onMouseEnter={cancelHide}
         onMouseLeave={startHide}
@@ -167,7 +168,7 @@ export function DlsiteApp({ code, controller, storage, diagnostics, clipboard }:
               </div>
             </div>
             {asmr?.status === 'loading' && <div class="rwg-provider-content"><span class="rwg-skeleton" /></div>}
-            {asmr?.status === 'error' && <div class="rwg-status"><strong>ASMR ONE · {localize('search_failed')}</strong><small>{asmr.error.message}</small></div>}
+            {asmr?.status === 'error' && <div class="rwg-status"><strong>ASMR ONE · {localize('search_failed')}</strong><small>{localizeError(asmr.error.kind)}</small></div>}
           </section>
           {resourceGroups.map((group) => <section class={`rwg-provider-section rwg-provider-section--${group.providerId}`} key={group.providerId}>
             <div class="rwg-provider-heading">
@@ -182,9 +183,9 @@ export function DlsiteApp({ code, controller, storage, diagnostics, clipboard }:
               />}
             </div>
             {group.state.status === 'loading' && <div class="rwg-loading"><span class="rwg-skeleton" /><span class="rwg-skeleton" /></div>}
-            {group.state.status === 'error' && <div class="rwg-status"><strong>{localize('search_failed')}</strong><small>{group.state.error.kind === 'rate-limited' ? localize('search_queue_timeout') : group.state.error.message}</small></div>}
+            {group.state.status === 'error' && <div class="rwg-status"><strong>{localize('search_failed')}</strong><small>{group.providerId === 'southplus' && group.state.error.kind === 'rate-limited' && !group.state.error.status ? localize('search_queue_timeout') : localizeError(group.state.error.kind)}</small></div>}
             {group.state.status === 'empty' && <div class="rwg-status">{localize('no_resources')}</div>}
-            {group.state.status === 'success' && <OverlayScrollArea>{group.results.map((result) => (
+            {group.state.status === 'success' && <OverlayScrollArea contentKey={group.results}>{group.results.map((result) => (
               <li key={`${result.providerId}:${result.id}`}><a href={result.url} target="_blank" rel="noreferrer"><strong>{result.title}</strong><small>{[result.author, normalizeDateOnly(result.date)].filter(Boolean).join(' ')}</small></a></li>
             ))}</OverlayScrollArea>}
           </section>)}

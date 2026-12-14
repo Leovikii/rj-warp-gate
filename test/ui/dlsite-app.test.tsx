@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ResourceController } from '../../src/application/resource-controller';
-import { localize } from '../../src/config/localization';
+import { localize, localizeError } from '../../src/config/localization';
 import { AppError } from '../../src/domain/errors';
 import { parseRjCode } from '../../src/domain/rj-code';
 import { MemoryKeyValueStorage } from '../../src/infrastructure/storage/key-value-storage';
@@ -54,7 +54,8 @@ describe('DLsite app interactions', () => {
     fireEvent.mouseEnter(trigger);
 
     expect(screen.getByRole('dialog', { name: dialogLabel })).toBeTruthy();
-    expect(screen.getByText('Login required')).toBeTruthy();
+    expect(screen.queryByText('Login required')).toBeNull();
+    expect(screen.getByText(localizeError('unauthorized'))).toBeTruthy();
     fireEvent.click(trigger);
     expect(screen.getByRole('dialog', { name: dialogLabel })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: localize('copy_diagnostics') }));
@@ -211,4 +212,47 @@ describe('DLsite app interactions', () => {
     expect(screen.queryByRole('dialog', { name: dialogLabel })).toBeNull();
     controller.dispose();
   });
+});
+
+it('toggles once on a landscape FAB press including nested targets', async () => {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 900 });
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: 480 });
+  const { controller } = renderApp(async () => []);
+  const trigger = await screen.findByRole('button', { name: 'RJ Warp Gate · SP 0' });
+  fireEvent.mouseEnter(trigger);
+  expect(screen.queryByRole('dialog')).toBeNull();
+  fireEvent.click(trigger);
+  fireEvent.pointerDown(trigger.firstElementChild!);
+  expect(screen.getByRole('dialog')).toBeTruthy();
+  fireEvent.click(trigger);
+  expect(screen.queryByRole('dialog')).toBeNull();
+  controller.dispose();
+});
+
+it('temporarily raises the mobile FAB, hides it on short screens and restores it', async () => {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: 844 });
+  let sheetHeight = 420;
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+    return this.classList.contains('rwg-popup') ? sheetHeight : 52;
+  });
+  const { controller } = renderApp(async () => []);
+  const fab = await screen.findByRole('button', { name: 'RJ Warp Gate · SP 0' });
+  const offset = () => fab.style.getPropertyValue('--rwg-sheet-offset');
+  fireEvent.click(fab);
+  expect(offset()).toBe('428px');
+  expect(fab.hasAttribute('data-rwg-hidden')).toBe(false);
+
+  sheetHeight = 196;
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: 240 });
+  fireEvent(window, new Event('resize'));
+  expect(fab.hasAttribute('data-rwg-hidden')).toBe(true);
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: 844 });
+  fireEvent(window, new Event('resize'));
+  expect(fab.hasAttribute('data-rwg-hidden')).toBe(false);
+  expect(offset()).toBe('204px');
+  fireEvent.click(fab);
+  expect(offset()).toBe('');
+  expect(fab.getAttribute('aria-expanded')).toBe('false');
+  controller.dispose();
 });

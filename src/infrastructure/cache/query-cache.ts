@@ -1,3 +1,4 @@
+import { isQueryCacheKey } from './cache-keys';
 import type { KeyValueStorage } from '../storage/key-value-storage';
 
 export interface CacheEntry<T> {
@@ -19,13 +20,17 @@ export class QueryCache {
 
   async get<T>(key: string): Promise<T | undefined> {
     const memoryEntry = this.memory.get(key) as CacheEntry<T> | undefined;
-    if (memoryEntry) return this.readEntry(key, memoryEntry);
-
-    const stored = await this.storage.get<CacheEntry<T> | null>(key, null);
-    if (!stored) return undefined;
-    const value = await this.readEntry(key, stored);
-    if (value !== undefined) this.memory.set(key, stored);
-    return value;
+    if (memoryEntry && this.valid(memoryEntry)) return memoryEntry.value;
+    this.memory.delete(key);
+    const stored = await this.storage.get<unknown>(key, undefined);
+    const latest = this.memory.get(key);
+    if (latest && this.valid(latest)) return latest.value as T;
+    if (!this.valid(stored)) {
+      if (stored !== undefined && !this.memory.has(key)) await this.storage.delete(key);
+      return undefined;
+    }
+    this.memory.set(key, stored);
+    return stored.value as T;
   }
 
   async set<T>(key: string, value: T, ttlMs: number): Promise<void> {
@@ -47,18 +52,33 @@ export class QueryCache {
 
   hasMemory(key: string): boolean {
     const entry = this.memory.get(key);
-    return Boolean(entry && entry.schemaVersion === SCHEMA_VERSION && entry.expiresAt > this.now());
+    return this.valid(entry);
   }
 
-  private async readEntry<T>(key: string, entry: CacheEntry<T>): Promise<T | undefined> {
+  private valid(entry: unknown): entry is CacheEntry<unknown> {
+    if (!entry || typeof entry !== 'object' || !('value' in entry)) return false;
+    const { schemaVersion, createdAt, expiresAt } = entry as Partial<CacheEntry<unknown>>;
     const now = this.now();
-    const invalid = entry.schemaVersion !== SCHEMA_VERSION
-      || !Number.isFinite(entry.expiresAt)
-      || entry.expiresAt <= now
-      || entry.createdAt > now + 5 * 60_000;
-    if (!invalid) return entry.value;
-    await this.delete(key);
-    return undefined;
+    return schemaVersion === SCHEMA_VERSION && entry.value !== undefined
+      && typeof createdAt === 'number' && Number.isFinite(createdAt)
+      && createdAt >= 0 && createdAt <= now + 5 * 60_000
+      && typeof expiresAt === 'number' && Number.isFinite(expiresAt)
+      && expiresAt > createdAt && expiresAt > now;
+  }
+
+  scheduleCleanup(schedule: (task: () => void) => void): void {
+    let keys: string[] | undefined;
+    const batch = async () => {
+      keys ??= (await this.storage.list()).filter(isQueryCacheKey);
+      for (const key of keys.splice(-20)) {
+        const entry = await this.storage.get<unknown>(key, undefined);
+        if (entry !== undefined && !this.valid(entry) && !this.hasMemory(key)) {
+          await this.storage.delete(key);
+        }
+      }
+      if (keys.length) schedule(run);
+    };
+    const run = () => { void batch().catch(() => {}); };
+    schedule(run);
   }
 }
-

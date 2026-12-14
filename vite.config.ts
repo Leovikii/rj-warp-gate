@@ -27,8 +27,8 @@ export default defineConfig({
           'zh-CN': '为南+论坛和 DLsite 注入双向资源检索与高亮功能，提供详尽的元数据预览卡片及 ASMR ONE 在线试听一键跳转。',
           'zh-TW': '為南+論壇和 DLsite 注入雙向資源檢索與高亮功能，提供詳盡的元數據預覽卡片及 ASMR ONE 在線試聽一鍵跳轉。'
         },
-        homepageURL: 'https://github.com/Leovikii/RJ-Warp-Gate',
-        supportURL: 'https://github.com/Leovikii/RJ-Warp-Gate/issues',
+        homepageURL: 'https://github.com/Leovikii/rj-warp-gate',
+        supportURL: 'https://github.com/Leovikii/rj-warp-gate/issues',
         match: [
           '*://*.south-plus.net/*',
           '*://*.spring-plus.net/*',
@@ -37,7 +37,7 @@ export default defineConfig({
           '*://*.dlsite.com.tw/*',
         ],
         icon: iconDataUrl,
-        version: '1.3.1',
+        version: '1.3.2',
         connect: [
           'www.dlsite.com',
           'api.asmr-200.com',

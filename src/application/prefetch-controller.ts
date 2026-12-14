@@ -22,7 +22,8 @@ export function selectPrefetchCandidates(
   const byCode = new Map<RjCode, PrefetchCandidate>();
   for (const candidate of candidates) {
     const existing = byCode.get(candidate.code);
-    if (!existing || candidate.visible && !existing.visible || candidate.top < existing.top) {
+    if (!existing || (candidate.visible && !existing.visible)
+      || (candidate.visible === existing.visible && candidate.top < existing.top)) {
       byCode.set(candidate.code, candidate);
     }
   }

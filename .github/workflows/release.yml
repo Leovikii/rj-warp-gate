@@ -36,7 +36,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 26
           cache: 'npm'
 
       - name: Resolve release metadata
@@ -106,7 +106,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: 20
+          node-version: 26
 
       - name: Validate tag and package version
         run: |
@@ -177,7 +177,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.RELEASE_TAG }}
-          name: RJ-Warp-Gate ${{ env.RELEASE_TAG }}
+          name: RJ Warp Gate ${{ env.RELEASE_TAG }}
           body: ${{ steps.changelog.outputs.body }}
           files: dist/rj-warp-gate.user.js
           fail_on_unmatched_files: true

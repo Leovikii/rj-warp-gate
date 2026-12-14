@@ -3,13 +3,14 @@ import { PopupController } from '../../application/popup-controller';
 import { PrefetchController, schedulePrefetch, selectPrefetchCandidates, type PrefetchCandidate } from '../../application/prefetch-controller';
 import { ResourceController } from '../../application/resource-controller';
 import { clipboard, dlsiteProvider, providerRegistry, storage } from '../../application/runtime';
-import { findRjCodes, parseRjCode, RJ_CODE_SEARCH_PATTERN, type RjCode } from '../../domain/rj-code';
+import { hasRjCode, matchRjCodes, parseRjCode, type RjCode } from '../../domain/rj-code';
 import { readPopupViewportState } from '../../ui/hooks/use-popup-position';
 import { SouthPlusApp } from '../../ui/southplus/app';
 
 const LINK_CLASS = 'rwg-rj-link';
 const CODE_ATTR = 'data-rwg-code';
-const DL_SITE_URL = /dlsite\.com\/.*\/product_id\/(?:R[JE]|[VB]J)\d{6}(?:\d{2})?/i;
+const DL_SITE_HOST = /(^|\.)dlsite\.com(?:\.tw)?$/i;
+const excluded = '.rwg-root, .rwg-rj-link, script, style, textarea, input, [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]';
 const PREFETCH_CACHE_PROBE_LIMIT = 6;
 const MOBILE_LAYOUT_CLASS = 'rwg-southplus-mobile-layout';
 
@@ -40,7 +41,7 @@ export function initSouthPlus(): () => void {
     hideTimer = null;
   };
   const startHide = () => {
-    if (window.innerWidth <= 768 || popup.getSnapshot().pinned) return;
+    if (readPopupViewportState().mobile || popup.getSnapshot().pinned) return;
     cancelHide();
     hideTimer = window.setTimeout(() => popup.hideHover(), 250);
   };
@@ -78,7 +79,8 @@ export function initSouthPlus(): () => void {
   const onClick = (event: MouseEvent) => {
     const link = getLink(event.target);
     if (!link) {
-      if (popup.getSnapshot().display && !mount.contains(event.target as Node)) popup.unpinAndClose();
+      // A retry can replace its button before this click reaches the document.
+      if (popup.getSnapshot().display && !event.composedPath().includes(mount)) popup.unpinAndClose();
       return;
     }
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -91,9 +93,9 @@ export function initSouthPlus(): () => void {
   };
 
   const onMouseOver = (event: MouseEvent) => {
-    if (window.innerWidth <= 768 || popup.getSnapshot().pinned) return;
     const link = getLink(event.target);
     if (!link || link.contains(event.relatedTarget as Node | null)) return;
+    if (popup.getSnapshot().pinned || readPopupViewportState().mobile) return;
     const code = parseRjCode(link.getAttribute(CODE_ATTR) ?? '');
     if (!code) return;
     cancelHide();
@@ -155,13 +157,7 @@ export function enhanceSouthPlusNode(root: Node): void {
 
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode(node) {
-      const parent = node.parentElement;
-      if (!parent || !node.nodeValue || !RJ_CODE_SEARCH_PATTERN.test(node.nodeValue)) return NodeFilter.FILTER_REJECT;
-      RJ_CODE_SEARCH_PATTERN.lastIndex = 0;
-      if (parent.closest('.rwg-root, .rwg-rj-link, script, style, textarea, input, [contenteditable="true"]')) {
-        return NodeFilter.FILTER_REJECT;
-      }
-      return NodeFilter.FILTER_ACCEPT;
+      return node.nodeValue && hasRjCode(node.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
     },
   });
   const texts: Text[] = [];
@@ -170,17 +166,19 @@ export function enhanceSouthPlusNode(root: Node): void {
 }
 
 function enhanceAnchor(anchor: HTMLAnchorElement): void {
-  if (!DL_SITE_URL.test(anchor.href)) return;
-  const code = findRjCodes(anchor.href).at(-1);
+  if (anchor.isContentEditable || anchor.closest(excluded) || !DL_SITE_HOST.test(anchor.hostname)) return;
+  const code = parseRjCode(anchor.pathname.match(/\/product_id\/([^/.]+)/i)?.[1] ?? '');
   if (!code) return;
   anchor.classList.add(LINK_CLASS);
   anchor.setAttribute(CODE_ATTR, code);
 }
 
 function linkifyText(textNode: Text): void {
+  const parent = textNode.parentElement;
+  if (!parent || parent.isContentEditable || parent.closest(excluded)) return;
   const value = textNode.nodeValue ?? '';
-  const matches = [...value.matchAll(new RegExp(RJ_CODE_SEARCH_PATTERN.source, RJ_CODE_SEARCH_PATTERN.flags))];
-  if (!matches.length || !textNode.parentNode) return;
+  const matches = [...matchRjCodes(value)];
+  if (!matches.length) return;
   const fragment = document.createDocumentFragment();
   let cursor = 0;
   for (const match of matches) {
@@ -206,14 +204,17 @@ function createCodeElement(code: RjCode): HTMLSpanElement {
 }
 
 function collectCandidates(): PrefetchCandidate[] {
-  return [...document.querySelectorAll<HTMLElement>(`.${LINK_CLASS}`)].map((element, order) => {
-    const code = parseRjCode(element.getAttribute(CODE_ATTR) ?? '')!;
+  const candidates: PrefetchCandidate[] = [];
+  document.querySelectorAll<HTMLElement>(`.${LINK_CLASS}`).forEach((element, order) => {
+    const code = parseRjCode(element.getAttribute(CODE_ATTR) ?? '');
+    if (!code) return;
     const rect = element.getBoundingClientRect();
-    return {
+    candidates.push({
       code,
       top: Math.abs(rect.top),
       visible: rect.bottom >= 0 && rect.top <= window.innerHeight,
       order,
-    };
+    });
   });
+  return candidates;
 }

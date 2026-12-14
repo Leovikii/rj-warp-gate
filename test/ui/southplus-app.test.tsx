@@ -1,5 +1,6 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/preact';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { localize, localizeError } from '../../src/config/localization';
 import { PopupController } from '../../src/application/popup-controller';
 import { ResourceController } from '../../src/application/resource-controller';
 import { parseRjCode } from '../../src/domain/rj-code';
@@ -106,4 +107,31 @@ describe('South Plus metadata popup', () => {
     expect(genreGroup?.querySelector('.rwg-badge--genre')?.textContent).toBe('Genre Tag');
     resources.dispose();
   });
+});
+
+it.each(['error', 'empty', 'success'])('retries work and restores ASMR ONE after %s', async (status) => {
+  const getWork = vi.fn(async () => work).mockRejectedValueOnce(new Error('private detail'));
+  const url = 'https://www.asmr.one/work/' + code;
+  const search = vi.fn(async () => [{ id: code, providerId: 'asmr-one', title: work.title, url }]);
+  if (status === 'error') search.mockRejectedValueOnce(new Error('offline'));
+  if (status === 'empty') search.mockResolvedValueOnce([]);
+  const forum = vi.fn(async () => []);
+  const resources = new ResourceController(new ProviderRegistry()
+    .registerResource({ id: 'southplus', displayName: 'South Plus', supports: () => true, search: forum })
+    .registerMetadata({ id: 'dlsite', supports: () => true, getWork })
+    .registerResource({ id: 'asmr-one', displayName: 'ASMR', supports: () => true, search }));
+  const popup = new PopupController();
+  popup.open(code, new DOMRect(), true);
+  render(<SouthPlusApp popup={popup} resources={resources} clipboard={{ writeText: vi.fn() }}
+    cancelHide={vi.fn()} startHide={vi.fn()} />);
+  await screen.findByText(localizeError('network'));
+  expect(screen.queryByText('private detail')).toBeNull();
+  fireEvent.click(screen.getByText(localize('click_to_retry')));
+  await screen.findByText(work.title);
+  const link = await screen.findByRole('link', { name: 'ASMR.one' });
+  expect(link.getAttribute('href')).toBe(url);
+  expect(search).toHaveBeenCalledTimes(status === 'success' ? 1 : 2);
+  expect(forum).not.toHaveBeenCalled();
+  expect(getWork).toHaveBeenCalledTimes(2);
+  resources.dispose();
 });
