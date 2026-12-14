@@ -1,4 +1,4 @@
-import type { JSX, RefObject } from 'preact';
+import type { CSSProperties, RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useState } from 'preact/hooks';
 
 interface ViewportSize {
@@ -122,7 +122,7 @@ export function readPopupViewportState(): PopupViewportState {
 export function usePopupViewport(active = true): {
   metrics: PopupViewportState;
   mobile: boolean;
-  style?: JSX.CSSProperties;
+  style?: CSSProperties;
 } {
   const [viewport, setViewport] = useState(readPopupViewportState);
 
@@ -156,7 +156,7 @@ export function usePopupViewport(active = true): {
       '--rwg-popup-max-height': `${viewport.maxHeight}px`,
       '--rwg-work-popup-max-height': `${viewport.workMaxHeight}px`,
       '--rwg-popup-inverse-scale': String(viewport.inverseScale),
-    } as JSX.CSSProperties) : undefined,
+    } as CSSProperties) : undefined,
   }), [viewport]);
 }
 
@@ -168,7 +168,7 @@ export function calculatePopupPosition(
   height = 550,
   gap = 15,
   margin = 10,
-): JSX.CSSProperties {
+): CSSProperties {
   const popupWidth = Math.min(width, Math.max(0, viewport.width - margin * 2));
   const availableRight = viewport.width - margin - x - gap;
   const availableLeft = x - gap - margin;
@@ -197,7 +197,7 @@ export function calculateAttachedPopupPosition(
   preferredHeight = 520,
   gap = 12,
   margin = 12,
-): JSX.CSSProperties {
+): CSSProperties {
   const popupWidth = Math.min(width, Math.max(0, viewport.width - margin * 2));
   const left = clamp(anchor.right - popupWidth, margin, viewport.width - popupWidth - margin);
   const availableAbove = Math.max(0, anchor.top - gap - margin);
@@ -214,7 +214,7 @@ export function calculateAttachedPopupPosition(
   };
 }
 
-export function usePopupPosition(x: number, y: number, width = 650, height = 550): JSX.CSSProperties {
+export function usePopupPosition(x: number, y: number, width = 650, height = 550): CSSProperties {
   const [revision, rerender] = useState(0);
   useEffect(() => {
     const resize = () => rerender((value) => value + 1);
@@ -235,11 +235,11 @@ export function usePopupPosition(x: number, y: number, width = 650, height = 550
 }
 
 export function useAttachedPopupPosition<T extends HTMLElement>(
-  elementRef: RefObject<T>,
+  elementRef: RefObject<T | null>,
   display: boolean,
   position: { x: number; y: number } | null,
-): JSX.CSSProperties {
-  const [style, setStyle] = useState<JSX.CSSProperties>({
+): CSSProperties {
+  const [style, setStyle] = useState<CSSProperties>({
     right: '24px',
     bottom: '88px',
     width: '360px',

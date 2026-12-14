@@ -1,14 +1,16 @@
 import { defineConfig } from 'vite';
 import monkey from 'vite-plugin-monkey';
-import preact from '@preact/preset-vite';
+import prefresh from '@prefresh/vite';
 import { readFileSync } from 'node:fs';
 
 const iconSvg = readFileSync(new URL('./assets/icon.svg', import.meta.url), 'utf8');
 const iconDataUrl = `data:image/svg+xml,${encodeURIComponent(iconSvg)}`;
 
 export default defineConfig({
+  // Match tsconfig's automatic JSX runtime in both dev and production.
+  oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   plugins: [
-    preact(),
+    await prefresh(),
     monkey({
       entry: 'src/main.ts',
       userscript: {

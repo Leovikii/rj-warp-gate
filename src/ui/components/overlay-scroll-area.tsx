@@ -1,4 +1,4 @@
-import type { ComponentChildren, JSX } from 'preact';
+import type { ComponentChildren, TargetedPointerEvent } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 
 const SCROLLBAR_FADE_DELAY_MS = 850;
@@ -66,7 +66,7 @@ export function OverlayScrollArea({ children, contentKey }: OverlayScrollAreaPro
     if (reveal) revealScrollbar();
   };
 
-  const finishDrag = (event: JSX.TargetedPointerEvent<HTMLDivElement>) => {
+  const finishDrag = (event: TargetedPointerEvent<HTMLDivElement>) => {
     if (drag.current?.pointerId !== event.pointerId) return;
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);

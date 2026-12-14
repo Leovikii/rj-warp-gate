@@ -1,4 +1,4 @@
-import type { ComponentChildren, JSX, RefObject } from 'preact';
+import type { ComponentChildren, CSSProperties, RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { usePopupViewport } from '../hooks/use-popup-position';
 
@@ -14,10 +14,10 @@ interface PopupPanelProps {
   headerMeta?: ComponentChildren;
   theme?: 'maniax' | 'girls' | 'default';
   className?: string;
-  position?: JSX.CSSProperties;
+  position?: CSSProperties;
   onClose(): void;
   dismissOnViewportScroll?: boolean;
-  triggerRef?: RefObject<HTMLElement>;
+  triggerRef?: RefObject<HTMLElement | null>;
   dismissOnMobileOutsidePress?: boolean;
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;

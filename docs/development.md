@@ -71,13 +71,19 @@ entrypoints (src/main.ts) / site adapters (src/sites/) / Preact UI (src/ui/)
 
 ## 4. 验证、CI 与发布
 
+- **依赖维护**：每个版本启动时运行 `npm outdated` 和完整 `npm audit`，在发布前复核。开发期间收到安全公告时及时检查相关依赖链。先更新声明范围内的版本，再逐项验证跨主版本升级。以最新兼容的稳定版为目标，检查 peer 约束，保留并提交 `package-lock.json`，用 `npm ci` 验证可复现安装。避免强制修复或忽略 peer 冲突。
+- **审计标准**：生产依赖零告警，完整审计以零告警为目标，严重与高危阻断 CI。开发依赖的中低危残留须在版本台账记录依赖链、影响、缓解措施与复查时机。审计服务不可用时重试，不能视作通过。
+- **构建回归**：修改 JSX、构建插件或框架时，使用本地 harness 分别验证开发模式及构建产物。保持 Vite 与 TypeScript 的 Preact 自动 JSX 转换一致。
 - **环境与门禁**（Node 26 + npm）：
   ```bash
   npm ci
+  npm audit --omit=dev --audit-level=low
+  npm audit --include=dev --audit-level=high
   npm run typecheck
   npm run lint
   npm run test
   npm run build
+  npm run test:build
   ```
 - **测试边界**：单元测试与组件测试使用固定 fixture 与内存适配器，禁止访问真实外网；保留 `test/harness.html` 与 `test/dlsite-harness.html` 用于本地浏览器布局/交互冒烟，不得当作死文件删除。
 - **权限与产物**：产物不得含 Vue、Preact devtools 或 source map；`@match` / `@connect` / `@grant` 与实际调用严格一致，禁止使用 `@connect *`。

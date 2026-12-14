@@ -67,6 +67,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Audit dependencies
+        run: |
+          npm audit --omit=dev --audit-level=low
+          npm audit --include=dev --audit-level=high
+
       - name: Typecheck
         run: npm run typecheck
 
@@ -78,6 +83,9 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Smoke test built userscript
+        run: npm run test:build
 
       - name: Upload release artifact
         if: steps.release_meta.outputs.should_release == 'true'
