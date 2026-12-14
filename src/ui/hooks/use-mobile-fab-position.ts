@@ -1,4 +1,5 @@
-import type { JSX } from 'preact';
+import { readPopupViewportState } from './use-popup-position';
+import type { CSSProperties, TargetedPointerEvent } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { KeyValueStorage } from '../../infrastructure/storage/key-value-storage';
 
@@ -64,7 +65,7 @@ export function useMobileFabPosition(storage: KeyValueStorage) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const drag = useRef<DragState | null>(null);
   const suppressClick = useRef(false);
-  const [mobile, setMobile] = useState(() => window.innerWidth <= 768);
+  const [mobile, setMobile] = useState(() => readPopupViewportState().mobile);
   const mobileRef = useRef(mobile);
   const [position, setPosition] = useState<FabPosition | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -91,7 +92,7 @@ export function useMobileFabPosition(storage: KeyValueStorage) {
 
   useEffect(() => {
     const resize = () => {
-      const nextMobile = window.innerWidth <= 768;
+      const nextMobile = readPopupViewportState().mobile;
       if (nextMobile !== mobileRef.current) {
         mobileRef.current = nextMobile;
         setMobile(nextMobile);
@@ -103,10 +104,14 @@ export function useMobileFabPosition(storage: KeyValueStorage) {
         : current);
     };
     window.addEventListener('resize', resize, { passive: true });
-    return () => window.removeEventListener('resize', resize);
+    window.visualViewport?.addEventListener('resize', resize, { passive: true });
+    return () => {
+      window.removeEventListener('resize', resize);
+      window.visualViewport?.removeEventListener('resize', resize);
+    };
   }, []);
 
-  const onPointerDown = (event: JSX.TargetedPointerEvent<HTMLButtonElement>) => {
+  const onPointerDown = (event: TargetedPointerEvent<HTMLButtonElement>) => {
     if (!event.isPrimary || event.button !== 0) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const origin = { x: rect.left, y: rect.top };
@@ -122,7 +127,7 @@ export function useMobileFabPosition(storage: KeyValueStorage) {
     event.currentTarget.setPointerCapture?.(event.pointerId);
   };
 
-  const onPointerMove = (event: JSX.TargetedPointerEvent<HTMLButtonElement>) => {
+  const onPointerMove = (event: TargetedPointerEvent<HTMLButtonElement>) => {
     const current = drag.current;
     if (!current || current.pointerId !== event.pointerId) return;
     const dx = event.clientX - current.startX;
@@ -138,7 +143,7 @@ export function useMobileFabPosition(storage: KeyValueStorage) {
     setPosition(current.latest);
   };
 
-  const finishDrag = (event: JSX.TargetedPointerEvent<HTMLButtonElement>) => {
+  const finishDrag = (event: TargetedPointerEvent<HTMLButtonElement>) => {
     const current = drag.current;
     if (!current || current.pointerId !== event.pointerId) return;
     drag.current = null;
@@ -153,22 +158,23 @@ export function useMobileFabPosition(storage: KeyValueStorage) {
     persist(finalPosition);
   };
 
-  const style = useMemo<JSX.CSSProperties | undefined>(() => position ? ({
+  const style = useMemo<CSSProperties | undefined>(() => position ? ({
     '--rwg-fab-left': `${position.x}px`,
     '--rwg-fab-right': 'auto',
     '--rwg-fab-top': `${position.y}px`,
     '--rwg-fab-bottom': 'auto',
-  } as JSX.CSSProperties) : undefined, [position]);
+  } as CSSProperties) : undefined, [position]);
 
   return {
+    mobile,
     buttonRef,
     style,
     position,
     dragging,
     onPointerDown,
     onPointerMove,
-    onPointerUp: (event: JSX.TargetedPointerEvent<HTMLButtonElement>) => finishDrag(event),
-    onPointerCancel: (event: JSX.TargetedPointerEvent<HTMLButtonElement>) => finishDrag(event),
+    onPointerUp: (event: TargetedPointerEvent<HTMLButtonElement>) => finishDrag(event),
+    onPointerCancel: (event: TargetedPointerEvent<HTMLButtonElement>) => finishDrag(event),
     consumeClick(): boolean {
       if (!suppressClick.current) return true;
       suppressClick.current = false;

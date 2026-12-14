@@ -1,10 +1,11 @@
-import type { ComponentChildren, JSX } from 'preact';
+import type { ComponentChildren, TargetedPointerEvent } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 
 const SCROLLBAR_FADE_DELAY_MS = 850;
 const MIN_THUMB_HEIGHT = 32;
 
 interface OverlayScrollAreaProps {
+  contentKey?: readonly unknown[];
   children: ComponentChildren;
 }
 
@@ -14,7 +15,7 @@ interface DragState {
   startScrollTop: number;
 }
 
-export function OverlayScrollArea({ children }: OverlayScrollAreaProps) {
+export function OverlayScrollArea({ children, contentKey }: OverlayScrollAreaProps) {
   const shellRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -65,7 +66,7 @@ export function OverlayScrollArea({ children }: OverlayScrollAreaProps) {
     if (reveal) revealScrollbar();
   };
 
-  const finishDrag = (event: JSX.TargetedPointerEvent<HTMLDivElement>) => {
+  const finishDrag = (event: TargetedPointerEvent<HTMLDivElement>) => {
     if (drag.current?.pointerId !== event.pointerId) return;
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
@@ -77,7 +78,7 @@ export function OverlayScrollArea({ children }: OverlayScrollAreaProps) {
 
   useEffect(() => {
     updateScrollbar(true);
-  });
+  }, [contentKey ?? children]);
 
   useEffect(() => {
     const list = listRef.current;

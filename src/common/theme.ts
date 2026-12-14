@@ -2,7 +2,7 @@ import { localize } from '../config/localization';
 
 const STORAGE_KEY = 'sp_dark_mode_enabled';
 
-let menuCommandId: number | null = null;
+let menuCommandId: string | number | null = null;
 let styleElement: HTMLStyleElement | null = null;
 let metaElement: HTMLMetaElement | null = null;
 
@@ -145,51 +145,40 @@ const darkThemeCss = `
 `;
 
 export function initThemeManager() {
-  // Only run on target domains
-  const hostname = window.location.hostname;
-  if (!hostname.includes('south-plus') && 
-      !hostname.includes('spring-plus') && 
-      !hostname.includes('level-plus') && 
-      !hostname.includes('imoutolove')) {
-    return;
-  }
-
-  // Inject early if enabled
-  const isEnabled = GM_getValue(STORAGE_KEY, true);
-  if (isEnabled) {
-    applyDarkMode();
-  }
-
-  registerMenu();
+  if (!/(^|\.)(south|spring|level)-plus\.net$/i.test(location.hostname)) return;
+  if (typeof GM_getValue !== 'function') return;
+  const initialize = (enabled: boolean) => {
+    if (enabled) applyDarkMode();
+    if (typeof GM_setValue === 'function') registerMenu(enabled);
+  };
+  const enabled = GM_getValue(STORAGE_KEY, true);
+  if (typeof enabled === 'boolean') initialize(enabled);
+  else void enabled.then(initialize).catch(() => {});
 }
 
-function registerMenu() {
+function registerMenu(isEnabled: boolean) {
   if (menuCommandId !== null && typeof GM_unregisterMenuCommand !== 'undefined') {
     GM_unregisterMenuCommand(menuCommandId);
   }
 
-  const isEnabled = GM_getValue(STORAGE_KEY, true);
   const menuTitle = isEnabled ? localize('switch_to_light_mode') : localize('switch_to_dark_mode');
   
   if (typeof GM_registerMenuCommand !== 'undefined') {
     menuCommandId = GM_registerMenuCommand(menuTitle, () => {
-      toggleDarkMode();
+      toggleDarkMode(!isEnabled);
     });
   }
 }
 
-function toggleDarkMode() {
-  const isEnabled = GM_getValue(STORAGE_KEY, true);
-  const newState = !isEnabled;
-  GM_setValue(STORAGE_KEY, newState);
-  
+function toggleDarkMode(newState: boolean) {
+  void GM_setValue(STORAGE_KEY, newState);
   if (newState) {
     applyDarkMode();
   } else {
     removeDarkMode();
   }
   
-  registerMenu();
+  registerMenu(newState);
 }
 
 function applyDarkMode() {
@@ -216,10 +205,12 @@ function applyDarkMode() {
   if (document.head || document.documentElement) {
     insertElements();
   } else {
-    document.addEventListener("DOMContentLoaded", () => {
-      document.documentElement?.classList.add('rj-warp-gate-dark-mode');
-      insertElements();
-    }, { once: true });
+    const observer = new MutationObserver(() => {
+      if (!document.documentElement) return;
+      observer.disconnect();
+      applyDarkMode();
+    });
+    observer.observe(document, { childList: true });
   }
 }
 

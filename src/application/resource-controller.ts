@@ -44,8 +44,8 @@ export class ResourceController {
       || Object.values(this.state.resources).some((state) => state.status === 'loading');
   }
 
-  getResourceProviderName(id: string): string {
-    return this.providers.resource(id)?.displayName ?? id;
+  getResourceSources(code: RjCode) {
+    return this.providers.resourcesFor(code).map(({ id, displayName }) => ({ id, displayName }));
   }
 
   async load(code: RjCode, options: LoadOptions = {}): Promise<void> {

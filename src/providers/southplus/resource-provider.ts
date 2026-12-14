@@ -25,7 +25,10 @@ export class SouthPlusResourceProvider implements ResourceProvider {
   }
 
   async search(code: RjCode, context: QueryContext = {}): Promise<ResourceResult[]> {
-    const domain = await this.storage.get('last_forum_domain', 'www.south-plus.net');
+    const domain = await this.storage.get<unknown>('last_forum_domain', 'www.south-plus.net');
+    if (typeof domain !== 'string' || !/^(?:[a-z0-9-]+\.)*(?:south|spring|level)-plus\.net$/i.test(domain)) {
+      throw new AppError('invalid-data', 'Invalid forum domain');
+    }
     const key = cacheKeys.southPlus(code, domain);
     return this.queries.query(key, async () => {
       // Cross-tab FIFO coordination keeps search starts beyond the forum's ten-second cooldown.
@@ -65,6 +68,13 @@ export class SouthPlusResourceProvider implements ResourceProvider {
       ttlMs: (value) => Array.isArray(value) && value.length === 0
         ? 30 * 60_000
         : 12 * 60 * 60_000,
+    }).catch((error: unknown) => {
+      if (!(error instanceof AppError) || error.kind !== 'unauthorized') throw error;
+      throw new AppError(error.kind, error.message, {
+        status: error.status,
+        cause: error,
+        actionUrl: `https://${domain}/login.php`,
+      });
     });
   }
 }

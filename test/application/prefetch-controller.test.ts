@@ -87,3 +87,11 @@ describe('prefetch', () => {
     expect(prefetchWork).toHaveBeenCalledOnce();
   });
 });
+
+it('keeps the visible occurrence even when a hidden duplicate is closer', () => {
+  expect(selectPrefetchCandidates([
+    { code: codes[0], top: 100, visible: true, order: 0 },
+    { code: codes[0], top: 1, visible: false, order: 1 },
+    { code: codes[1], top: 200, visible: true, order: 2 },
+  ], 1)).toEqual([codes[0]]);
+});

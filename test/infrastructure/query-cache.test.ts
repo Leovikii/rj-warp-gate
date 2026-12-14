@@ -74,3 +74,31 @@ describe('QueryCache and QueryClient', () => {
     expect(loader).toHaveBeenCalledOnce();
   });
 });
+
+it.each([false, 'bad', { createdAt: NaN }, { createdAt: -1 }, {}, { createdAt: 400000 }])(
+  'rejects malformed storage %j', async (data) => {
+    const storage = new MemoryKeyValueStorage();
+    await storage.set('key', typeof data === 'object'
+      ? { schemaVersion: 1, expiresAt: 800000, value: 'bad', ...data } : data);
+    expect(await new QueryCache(storage, () => 100).get('key')).toBeUndefined();
+    expect(await storage.list()).toEqual([]);
+  },
+);
+
+it('sweeps only query keys in separate idle batches', async () => {
+  const storage = new MemoryKeyValueStorage();
+  const cache = new QueryCache(storage, () => 100);
+  const tasks: (() => void)[] = [];
+  await storage.set('rwg:v1:southplus-search-lease', 100);
+  await cache.set('rwg:v1:work:fresh', 'ok', 100);
+  for (let i = 0; i < 21; i++) await cache.set('rwg:v1:work:' + i, 'old', 0);
+  cache.scheduleCleanup((task) => tasks.push(task));
+  expect(await storage.list()).toHaveLength(23);
+  tasks.shift()?.();
+  await vi.waitFor(() => expect(tasks).toHaveLength(1));
+  expect(await storage.list()).toHaveLength(3);
+  tasks.shift()?.();
+  await vi.waitFor(async () => expect(await storage.list()).toEqual([
+    'rwg:v1:southplus-search-lease', 'rwg:v1:work:fresh',
+  ]));
+});

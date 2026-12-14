@@ -27,4 +27,11 @@ export const providerRegistry = new ProviderRegistry()
   .registerResource(asmrOneProvider)
   .registerResource(southPlusProvider);
 
+export function scheduleCacheCleanup(): void {
+  queryCache.scheduleCleanup((task) => {
+    if (window.requestIdleCallback) window.requestIdleCallback(task);
+    else window.setTimeout(task, 1500);
+  });
+}
+
 export { storage };

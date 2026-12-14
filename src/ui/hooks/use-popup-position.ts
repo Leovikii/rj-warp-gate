@@ -1,6 +1,5 @@
-import type { JSX, RefObject } from 'preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
-import type { FabPosition } from './use-mobile-fab-position';
+import type { CSSProperties, RefObject } from 'preact';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'preact/hooks';
 
 interface ViewportSize {
   width: number;
@@ -120,14 +119,21 @@ export function readPopupViewportState(): PopupViewportState {
   });
 }
 
-export function usePopupViewport(): {
+export function usePopupViewport(active = true): {
+  metrics: PopupViewportState;
   mobile: boolean;
-  style?: JSX.CSSProperties;
+  style?: CSSProperties;
 } {
   const [viewport, setViewport] = useState(readPopupViewportState);
 
-  useEffect(() => {
-    const update = () => setViewport(readPopupViewportState());
+  useLayoutEffect(() => {
+    if (!active) return;
+    const update = () => {
+      const next = readPopupViewportState();
+      setViewport((current) => (Object.keys(next) as (keyof PopupViewportState)[])
+        .every((key) => current[key] === next[key]) ? current : next);
+    };
+    update();
     window.addEventListener('resize', update, { passive: true });
     window.addEventListener('orientationchange', update, { passive: true });
     window.visualViewport?.addEventListener('resize', update, { passive: true });
@@ -138,9 +144,10 @@ export function usePopupViewport(): {
       window.visualViewport?.removeEventListener('resize', update);
       window.visualViewport?.removeEventListener('scroll', update);
     };
-  }, []);
+  }, [active]);
 
   return useMemo(() => ({
+    metrics: viewport,
     mobile: viewport.mobile,
     style: viewport.mobile ? ({
       '--rwg-popup-left': `${viewport.left}px`,
@@ -149,7 +156,7 @@ export function usePopupViewport(): {
       '--rwg-popup-max-height': `${viewport.maxHeight}px`,
       '--rwg-work-popup-max-height': `${viewport.workMaxHeight}px`,
       '--rwg-popup-inverse-scale': String(viewport.inverseScale),
-    } as JSX.CSSProperties) : undefined,
+    } as CSSProperties) : undefined,
   }), [viewport]);
 }
 
@@ -161,7 +168,7 @@ export function calculatePopupPosition(
   height = 550,
   gap = 15,
   margin = 10,
-): JSX.CSSProperties {
+): CSSProperties {
   const popupWidth = Math.min(width, Math.max(0, viewport.width - margin * 2));
   const availableRight = viewport.width - margin - x - gap;
   const availableLeft = x - gap - margin;
@@ -190,7 +197,7 @@ export function calculateAttachedPopupPosition(
   preferredHeight = 520,
   gap = 12,
   margin = 12,
-): JSX.CSSProperties {
+): CSSProperties {
   const popupWidth = Math.min(width, Math.max(0, viewport.width - margin * 2));
   const left = clamp(anchor.right - popupWidth, margin, viewport.width - popupWidth - margin);
   const availableAbove = Math.max(0, anchor.top - gap - margin);
@@ -207,15 +214,19 @@ export function calculateAttachedPopupPosition(
   };
 }
 
-export function usePopupPosition(x: number, y: number, width = 650, height = 550): JSX.CSSProperties {
+export function usePopupPosition(x: number, y: number, width = 650, height = 550): CSSProperties {
   const [revision, rerender] = useState(0);
   useEffect(() => {
     const resize = () => rerender((value) => value + 1);
     window.addEventListener('resize', resize, { passive: true });
-    return () => window.removeEventListener('resize', resize);
+    window.visualViewport?.addEventListener('resize', resize, { passive: true });
+    return () => {
+      window.removeEventListener('resize', resize);
+      window.visualViewport?.removeEventListener('resize', resize);
+    };
   }, []);
 
-  return useMemo(() => window.innerWidth <= 768
+  return useMemo(() => readPopupViewportState().mobile
     ? {}
     : calculatePopupPosition(x, y, {
       width: window.innerWidth,
@@ -224,11 +235,11 @@ export function usePopupPosition(x: number, y: number, width = 650, height = 550
 }
 
 export function useAttachedPopupPosition<T extends HTMLElement>(
-  elementRef: RefObject<T>,
+  elementRef: RefObject<T | null>,
   display: boolean,
-  position: FabPosition | null,
-): JSX.CSSProperties {
-  const [style, setStyle] = useState<JSX.CSSProperties>({
+  position: { x: number; y: number } | null,
+): CSSProperties {
+  const [style, setStyle] = useState<CSSProperties>({
     right: '24px',
     bottom: '88px',
     width: '360px',
@@ -237,7 +248,7 @@ export function useAttachedPopupPosition<T extends HTMLElement>(
   useEffect(() => {
     if (!display) return undefined;
     const update = () => {
-      if (window.innerWidth <= 768) {
+      if (readPopupViewportState().mobile) {
         setStyle({});
         return;
       }
@@ -250,7 +261,11 @@ export function useAttachedPopupPosition<T extends HTMLElement>(
     };
     update();
     window.addEventListener('resize', update, { passive: true });
-    return () => window.removeEventListener('resize', update);
+    window.visualViewport?.addEventListener('resize', update, { passive: true });
+    return () => {
+      window.removeEventListener('resize', update);
+      window.visualViewport?.removeEventListener('resize', update);
+    };
   }, [display, elementRef, position?.x, position?.y]);
 
   return style;

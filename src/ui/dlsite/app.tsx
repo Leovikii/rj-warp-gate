@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { FabSource, sourceStatus } from './source-status';
 import type { RjCode } from '../../domain/rj-code';
 import type { ResourceController } from '../../application/resource-controller';
 import { useExternalStore } from '../hooks/use-external-store';
@@ -11,7 +12,7 @@ import type { DiagnosticReportSource } from '../../infrastructure/logging/diagno
 import type { TextClipboard } from '../../infrastructure/gm/clipboard';
 import { useAttachedPopupPosition } from '../hooks/use-popup-position';
 import { normalizeDateOnly } from '../../domain/date';
-import rjWarpGateIcon from '../../../assets/icon.svg';
+import rjWarpGateWordmark from '../../../assets/wordmark.svg';
 import { OverlayScrollArea } from '../components/overlay-scroll-area';
 
 interface DlsiteAppProps {
@@ -36,7 +37,7 @@ export function DlsiteApp({ code, controller, storage, diagnostics, clipboard }:
     hideTimer.current = null;
   };
   const startHide = () => {
-    if (window.innerWidth <= 768) return;
+    if (fab.mobile) return;
     cancelHide();
     hideTimer.current = window.setTimeout(() => setOpen(false), 300);
   };
@@ -50,32 +51,21 @@ export function DlsiteApp({ code, controller, storage, diagnostics, clipboard }:
     if (copyFeedbackTimer.current !== null) window.clearTimeout(copyFeedbackTimer.current);
   }, []);
 
-  const asmr = state.resources['asmr-one'];
-  const resourceEntries = Object.entries(state.resources);
-  const loading = resourceEntries.some(([, resource]) => resource.status === 'loading');
-  const resourceGroups = resourceEntries
-    .filter(([providerId]) => providerId !== 'asmr-one')
-    .map(([providerId, resource]) => ({
-      providerId,
-      displayName: controller.getResourceProviderName(providerId),
-      state: resource,
-      results: resource.status === 'success' ? resource.data : [],
-    }));
-  const results = resourceGroups.flatMap((group) => group.results);
-  const asmrUrl = asmr?.status === 'success' ? asmr.data[0]?.url : null;
-  const allDone = resourceEntries.length > 0 && resourceEntries.every(([, resource]) => resource.status !== 'loading');
-  const hasDiagnosticError = resourceEntries.some(([, resource]) =>
+  const groups = controller.getResourceSources(code)
+    .map(({ id, displayName }) => sourceStatus(id, displayName, state.code === code ? state.resources[id] : undefined))
+    .sort((a, b) => Number(b.asmr) - Number(a.asmr));
+  const asmr = groups.find((source) => source.asmr);
+  const forum = groups.find((source) => source.id === 'southplus');
+  const allDone = groups.every(({ status }) => status !== 'loading' && status !== 'idle');
+  const hasDiagnosticError = state.code === code && Object.values(state.resources).some((resource) =>
     resource.status === 'error'
     && resource.error.kind !== 'rate-limited'
     && resource.error.kind !== 'aborted');
-  const asmrRetryable = allDone && (asmr?.status === 'error' || asmr?.status === 'empty');
-  const accessibleLabel = loading
-    ? `RJ Warp Gate · ${localize('searching')}`
-    : `RJ Warp Gate · SP ${results.length}`;
+  const accessibleLabel = ['RJ Warp Gate', forum?.label, asmr?.label].filter(Boolean).join(' · ');
 
   const click = () => {
     if (!fab.consumeClick()) return;
-    if (window.innerWidth > 768) {
+    if (!fab.mobile) {
       setOpen(true);
       return;
     }
@@ -103,15 +93,15 @@ export function DlsiteApp({ code, controller, storage, diagnostics, clipboard }:
     <>
       <button
         ref={fab.buttonRef}
-        class={`rwg-fab${loading ? ' is-loading' : ''}${fab.dragging ? ' is-dragging' : ''}${open ? ' is-open' : ''}`}
+        class={`rwg-fab${fab.mobile ? ' rwg-fab--mobile' : ''}${fab.dragging ? ' is-dragging' : ''}${open ? ' is-open' : ''}`}
         style={fab.style}
         type="button"
-        onPointerDown={fab.onPointerDown}
+        onPointerDown={open && fab.mobile ? undefined : fab.onPointerDown}
         onPointerMove={fab.onPointerMove}
         onPointerUp={fab.onPointerUp}
         onPointerCancel={fab.onPointerCancel}
         onMouseEnter={() => {
-          if (window.innerWidth > 768) {
+          if (!fab.mobile) {
             cancelHide();
             setOpen(true);
           }
@@ -121,70 +111,65 @@ export function DlsiteApp({ code, controller, storage, diagnostics, clipboard }:
         aria-expanded={open}
         aria-label={accessibleLabel}
       >
-        <img class="rwg-fab__brand" src={rjWarpGateIcon} alt="" aria-hidden="true" />
+        <img class="rwg-fab__brand" src={rjWarpGateWordmark} alt="" aria-hidden="true" />
         <span class="rwg-fab__sources" aria-hidden="true">
-          <span class="rwg-fab__source rwg-fab__source--southplus">
-            <span>SP</span><strong>{loading ? '…' : results.length}</strong>
-          </span>
-          {asmrUrl && <span class="rwg-fab__source rwg-fab__source--asmrone">
-            <span>ASMR</span><i class="rwg-fab__status-dot" />
-          </span>}
+          {forum && <FabSource source={forum} />}
+          {asmr && <FabSource source={asmr} />}
         </span>
       </button>
       <PopupPanel
         display={open}
         title="RJ Warp Gate"
         ariaLabel={`RJ Warp Gate · Search Results · ${code}`}
-        headerIcon={<img class="rwg-popup__brand" src={rjWarpGateIcon} alt="" aria-hidden="true" />}
+        headerIcon={<img class="rwg-popup__brand" src={rjWarpGateWordmark} alt="" aria-hidden="true" />}
         headerMeta={<span class="rwg-popup__code">{code}</span>}
         className="rwg-popup--resources"
         position={popupPosition}
         onClose={() => setOpen(false)}
+        triggerRef={fab.buttonRef}
         dismissOnMobileOutsidePress
         onMouseEnter={cancelHide}
         onMouseLeave={startHide}
       >
         <div class="rwg-resource-panel">
-          <section class="rwg-provider-section rwg-provider-section--asmrone">
+          {groups.map((source) => <section
+            key={source.id}
+            class={`rwg-provider-section rwg-provider-section--${source.styleId}`}
+            data-rwg-state={source.status}
+          >
             <div class="rwg-provider-heading">
               <div class="rwg-provider-identity">
-                <i class="rwg-provider-dot" aria-hidden="true" />
-                <h3>ASMR.one</h3>
+                <i class="rwg-provider-dot" aria-hidden="true" title={source.description} />
+                <h3 aria-label={source.label}>{source.asmr ? 'ASMR.one' : source.displayName}</h3>
+                {!source.asmr && source.results.length > 0 &&
+                  <span class="rwg-provider-count" aria-hidden="true">{source.results.length}</span>}
               </div>
               <div class="rwg-provider-controls">
-                {asmrUrl && <a
+                {source.asmr && source.results[0]?.url && <a
                   class="rwg-provider-control rwg-provider-link"
-                  href={asmrUrl}
+                  href={source.results[0].url}
                   target="_blank"
                   rel="noreferrer"
                   aria-label={localize('go_to_asmrone')}
                   title={localize('go_to_asmrone')}
                 ><ExternalLinkIcon /></a>}
-                {asmrRetryable && <ProviderRetryButton
-                  providerName="ASMR ONE"
-                  onClick={() => retry('asmr-one')}
+                {source.signIn && <a class="rwg-sign-in" href={source.signIn} target="_blank" rel="noreferrer">
+                  {localize('sign_in')}<ExternalLinkIcon />
+                </a>}
+                {allDone && source.retryable && <ProviderRetryButton
+                  providerName={source.displayName}
+                  onClick={() => retry(source.id)}
                 />}
               </div>
             </div>
-            {asmr?.status === 'loading' && <div class="rwg-provider-content"><span class="rwg-skeleton" /></div>}
-            {asmr?.status === 'error' && <div class="rwg-status"><strong>ASMR ONE · {localize('search_failed')}</strong><small>{asmr.error.message}</small></div>}
-          </section>
-          {resourceGroups.map((group) => <section class={`rwg-provider-section rwg-provider-section--${group.providerId}`} key={group.providerId}>
-            <div class="rwg-provider-heading">
-              <div class="rwg-provider-identity">
-                <i class="rwg-provider-dot" aria-hidden="true" />
-                <h3>{group.providerId === 'southplus' ? 'South Plus' : group.displayName}</h3>
-                {group.results.length > 0 && <span class="rwg-provider-count">{group.results.length}</span>}
-              </div>
-              {allDone && (group.state.status === 'error' || group.state.status === 'empty') && <ProviderRetryButton
-                providerName={group.displayName}
-                onClick={() => retry(group.providerId)}
-              />}
-            </div>
-            {group.state.status === 'loading' && <div class="rwg-loading"><span class="rwg-skeleton" /><span class="rwg-skeleton" /></div>}
-            {group.state.status === 'error' && <div class="rwg-status"><strong>{localize('search_failed')}</strong><small>{group.state.error.kind === 'rate-limited' ? localize('search_queue_timeout') : group.state.error.message}</small></div>}
-            {group.state.status === 'empty' && <div class="rwg-status">{localize('no_resources')}</div>}
-            {group.state.status === 'success' && <OverlayScrollArea>{group.results.map((result) => (
+            {source.status === 'loading' && <div class={source.asmr ? 'rwg-provider-content' : 'rwg-loading'}>
+              <span class="rwg-skeleton" />
+              {!source.asmr && <span class="rwg-skeleton" />}
+            </div>}
+            {source.retryable && !source.signIn && <div class="rwg-status">
+              <span class={source.status === 'error' ? 'rwg-error' : undefined}>{source.description}</span>
+            </div>}
+            {!source.asmr && source.status === 'success' && <OverlayScrollArea contentKey={source.results}>{source.results.map((result) => (
               <li key={`${result.providerId}:${result.id}`}><a href={result.url} target="_blank" rel="noreferrer"><strong>{result.title}</strong><small>{[result.author, normalizeDateOnly(result.date)].filter(Boolean).join(' ')}</small></a></li>
             ))}</OverlayScrollArea>}
           </section>)}

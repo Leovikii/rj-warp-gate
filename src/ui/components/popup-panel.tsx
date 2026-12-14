@@ -1,8 +1,10 @@
-import type { ComponentChildren, JSX } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import type { ComponentChildren, CSSProperties, RefObject } from 'preact';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { usePopupViewport } from '../hooks/use-popup-position';
 
 const POPUP_EXIT_FALLBACK_MS = 220;
+const FAB_GAP = 8;
+const MIN_SHEET_HEIGHT = 280;
 
 interface PopupPanelProps {
   display: boolean;
@@ -12,9 +14,10 @@ interface PopupPanelProps {
   headerMeta?: ComponentChildren;
   theme?: 'maniax' | 'girls' | 'default';
   className?: string;
-  position?: JSX.CSSProperties;
+  position?: CSSProperties;
   onClose(): void;
   dismissOnViewportScroll?: boolean;
+  triggerRef?: RefObject<HTMLElement | null>;
   dismissOnMobileOutsidePress?: boolean;
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
@@ -32,15 +35,52 @@ export function PopupPanel({
   position,
   onClose,
   dismissOnViewportScroll = false,
+  triggerRef,
   dismissOnMobileOutsidePress = false,
   onMouseEnter,
   onMouseLeave,
   children,
 }: PopupPanelProps) {
-  const viewport = usePopupViewport();
+  const viewport = usePopupViewport(display);
   const popupRef = useRef<HTMLElement>(null);
   const [rendered, setRendered] = useState(display);
   const [closing, setClosing] = useState(false);
+
+  useLayoutEffect(() => {
+    const trigger = triggerRef?.current;
+    const panel = popupRef.current;
+    if (!display || !viewport.mobile || !trigger || !panel) return;
+    const { bottom, inverseScale, maxHeight } = viewport.metrics;
+    const align = () => {
+      const height = window.visualViewport?.height ?? window.innerHeight;
+      const available = height - trigger.offsetHeight - 2 * FAB_GAP;
+      // Keep enough room for results on short screens. Ignore the entry animation.
+      const limit = Math.min(maxHeight, Math.max(MIN_SHEET_HEIGHT, Math.floor(available / inverseScale)));
+      panel.style.setProperty('--rwg-sheet-limit', limit + 'px');
+      const sheetHeight = panel.offsetHeight * inverseScale;
+      trigger.toggleAttribute('data-rwg-hidden', sheetHeight > available);
+      trigger.style.setProperty('--rwg-sheet-offset', bottom + sheetHeight + FAB_GAP + 'px');
+    };
+    align();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(align);
+    observer?.observe(panel);
+    observer?.observe(trigger);
+    return () => {
+      observer?.disconnect();
+      trigger.removeAttribute('data-rwg-hidden');
+      trigger.style.removeProperty('--rwg-sheet-offset');
+      panel.style.removeProperty('--rwg-sheet-limit');
+    };
+  }, [display, rendered, triggerRef, viewport]);
+
+  useEffect(() => {
+    if (!display) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.isComposing) onClose();
+    };
+    document.addEventListener('keydown', escape);
+    return () => document.removeEventListener('keydown', escape);
+  }, [display, onClose]);
 
   useEffect(() => {
     if (display) {
@@ -77,18 +117,18 @@ export function PopupPanel({
     if (!display || !viewport.mobile || !dismissOnMobileOutsidePress) return undefined;
     const dismiss = (event: PointerEvent) => {
       const target = event.target;
-      if (target instanceof Node && !popupRef.current?.contains(target)) onClose();
+      if (target instanceof Node && !triggerRef?.current?.contains(target) && !popupRef.current?.contains(target)) onClose();
     };
     document.addEventListener('pointerdown', dismiss, true);
     return () => document.removeEventListener('pointerdown', dismiss, true);
-  }, [dismissOnMobileOutsidePress, display, onClose, viewport.mobile]);
+  }, [triggerRef, dismissOnMobileOutsidePress, display, onClose, viewport.mobile]);
 
   if (!rendered) return null;
   return (
     <section
       ref={popupRef}
       class={`rwg-popup rwg-theme-${theme}${viewport.mobile ? ' rwg-popup--mobile' : ''}${closing ? ' rwg-popup--closing' : ''}${className ? ` ${className}` : ''}`}
-      style={viewport.mobile ? { ...position, ...viewport.style } : position}
+      style={viewport.mobile ? viewport.style : position}
       role="dialog"
       aria-modal="false"
       aria-label={ariaLabel || title || 'RJ Warp Gate'}

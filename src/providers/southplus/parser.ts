@@ -41,6 +41,10 @@ export function parseSouthPlusSearchForm(html: string, code: RjCode): string {
 export function parseSouthPlusResults(html: string, domain: string): ResourceResult[] {
   if (html.includes('抱歉，没有找到匹配结果') || html.includes('没有查找匹配的内容')) return [];
   const doc = new DOMParser().parseFromString(html, 'text/html');
+  if (doc.querySelector('form[action*="login.php"] input[name="pwuser"]')
+    && !doc.querySelector('a[href^="read.php?tid"]')) {
+    throw new AppError('unauthorized', 'South Plus login is required');
+  }
   const error = doc.querySelector('.t .f_one b')?.textContent?.trim();
   if (error && !error.includes('没有找到') && !error.includes('没有查找匹配')) {
     const rateLimited = error.includes('上次搜索时间') || error.includes('连续两次搜索') || error.includes('不能少于');

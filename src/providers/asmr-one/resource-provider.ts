@@ -19,6 +19,7 @@ export class AsmrOneResourceProvider implements ResourceProvider {
   search(code: RjCode, context: QueryContext = {}): Promise<ResourceResult[]> {
     return this.queries.query(cacheKeys.asmrOne(code), async () => {
       const response = await this.http.request({
+        diagnosticLabel: 'asmr-one.work',
         url: `https://api.asmr-200.com/api/work/${code.slice(2)}`,
         headers: { Referer: 'https://www.asmr.one/' },
         timeoutMs: 8_000,

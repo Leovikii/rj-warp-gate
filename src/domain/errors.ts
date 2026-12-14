@@ -11,6 +11,7 @@ export type AppErrorKind =
 
 export interface AppErrorOptions {
   status?: number;
+  actionUrl?: string;
   retryAfterMs?: number;
   cause?: unknown;
 }
@@ -18,6 +19,7 @@ export interface AppErrorOptions {
 export class AppError extends Error {
   readonly kind: AppErrorKind;
   readonly status?: number;
+  readonly actionUrl?: string;
   readonly retryAfterMs?: number;
   override readonly cause?: unknown;
 
@@ -26,6 +28,7 @@ export class AppError extends Error {
     this.name = 'AppError';
     this.kind = kind;
     this.status = options.status;
+    this.actionUrl = options.actionUrl;
     this.retryAfterMs = options.retryAfterMs;
     this.cause = options.cause;
   }

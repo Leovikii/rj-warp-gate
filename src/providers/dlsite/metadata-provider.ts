@@ -22,18 +22,22 @@ export class DlsiteMetadataProvider implements MetadataProvider {
   async getWork(code: RjCode, context: QueryContext = {}): Promise<WorkSummary> {
     const key = cacheKeys.work(code);
     return this.queries.query(key, async () => {
-      let api2: WorkSummary | null = null;
-      try {
-        api2 = await this.getApi2(code, context);
-      } catch (error) {
-        if (error instanceof AppError && error.kind === 'aborted') throw error;
+      const [api2, api1] = await Promise.allSettled([
+        this.getApi2(code, context),
+        this.getApi1(code, context),
+      ]);
+      for (const result of [api2, api1]) {
+        if (result.status === 'rejected' && result.reason instanceof AppError
+          && result.reason.kind === 'aborted') throw result.reason;
+      }
+      if (api2.status === 'fulfilled') {
+        return api1.status === 'fulfilled' ? mergeDlsiteApi1(api2.value, api1.value) : api2.value;
       }
       try {
-        const payload = await this.getApi1(code, context);
-        return api2 ? mergeDlsiteApi1(api2, payload) : parseDlsiteApi1Payload(payload, code);
+        if (api1.status === 'rejected') throw api1.reason;
+        return parseDlsiteApi1Payload(api1.value, code);
       } catch (error) {
-        if (error instanceof AppError && error.kind === 'aborted') throw error;
-        if (api2) return api2;
+        if (api2.reason instanceof AppError && api2.reason.kind === 'not-found') throw api2.reason;
         throw error;
       }
     }, { force: context.force, ttlMs: 6 * 60 * 60_000 });
@@ -44,13 +48,14 @@ export class DlsiteMetadataProvider implements MetadataProvider {
   }
 
   isWorkCached(code: RjCode): Promise<boolean> {
-    return this.queries.hasCached(this.api2CacheKey(code));
+    return this.queries.hasCached(cacheKeys.api2(code));
   }
 
   private async getApi2(code: RjCode, context: QueryContext): Promise<WorkSummary> {
-    const key = this.api2CacheKey(code);
+    const key = cacheKeys.api2(code);
     return this.queries.query(key, async () => {
       const response = assertHttpSuccess(await this.http.request({
+        diagnosticLabel: 'dlsite.api2',
         url: `https://www.dlsite.com/maniax/api/=/product.json?workno=${code}`,
         timeoutMs: context.priority === 'prefetch' ? 6_000 : 10_000,
         signal: context.signal,
@@ -61,14 +66,11 @@ export class DlsiteMetadataProvider implements MetadataProvider {
 
   private async getApi1(code: RjCode, context: QueryContext): Promise<unknown> {
     const response = assertHttpSuccess(await this.http.request({
+      diagnosticLabel: 'dlsite.api1',
       url: `https://www.dlsite.com/maniax/product/info/ajax?product_id=${code}&cdn_cache_min=1`,
       timeoutMs: context.priority === 'prefetch' ? 6_000 : 10_000,
       signal: context.signal,
     }));
     return parseJson<unknown>(response);
-  }
-
-  private api2CacheKey(code: RjCode): string {
-    return `${cacheKeys.work(code)}:api2`;
   }
 }

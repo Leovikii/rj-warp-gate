@@ -50,3 +50,42 @@ describe('SouthPlusResourceProvider', () => {
     expect(new URLSearchParams(post.body).get('token')).toBe('csrf');
   });
 });
+
+it.each([
+  ['GET', 'redirect', 200],
+  ['POST', 'redirect', 200],
+  ['GET', 'form', 200],
+  ['POST', 'form', 200],
+  ['GET', 'http', 401],
+  ['POST', 'http', 403],
+] as const)('attaches the current mirror on %s %s (%i)', async (method, mode, status) => {
+  const storage = new MemoryKeyValueStorage();
+  await storage.set('last_forum_domain', 'www.level-plus.net');
+  const http = new FakeSouthPlusHttpClient();
+  const original = http.request.getMockImplementation()!;
+  http.request.mockImplementation(async (request) => {
+    if ((request.method ?? 'GET') !== method) return original(request);
+    return {
+      status, statusText: '', headers: '',
+      finalUrl: mode === 'redirect' ? 'https://example.test/login.php?next=ignored' : request.url,
+      text: mode === 'form' ? '<form action="login.php"><input name="pwuser"></form>' : '',
+    };
+  });
+  const provider = new SouthPlusResourceProvider(http, storage, new QueryClient(new QueryCache(storage)),
+    new SouthPlusRateLimiter(storage, () => 1000, async () => {}, () => 'owner'));
+  await expect(provider.search(parseRjCode('RJ123456')!)).rejects.toMatchObject({
+    kind: 'unauthorized', actionUrl: 'https://www.level-plus.net/login.php',
+    ...(mode === 'http' ? { status } : {}),
+  });
+  expect(http.request).toHaveBeenCalledTimes(method === 'GET' ? 1 : 2);
+});
+
+it('rejects a stored domain outside supported mirrors before searching', async () => {
+  const storage = new MemoryKeyValueStorage();
+  await storage.set('last_forum_domain', 'south-plus.net.example.test');
+  const http = new FakeSouthPlusHttpClient();
+  const provider = new SouthPlusResourceProvider(http, storage, new QueryClient(new QueryCache(storage)),
+    new SouthPlusRateLimiter(storage));
+  await expect(provider.search(parseRjCode('RJ123456')!)).rejects.toMatchObject({ kind: 'invalid-data' });
+  expect(http.request).not.toHaveBeenCalled();
+});
