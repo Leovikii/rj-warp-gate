@@ -61,6 +61,7 @@ entrypoints (src/main.ts) / site adapters (src/sites/) / Preact UI (src/ui/)
 - **DOM、渲染与移动端**：
   - 每页 Preact Root 数量固定（不随 RJ 数量增长）；South Plus 仅一个 `MutationObserver`（微任务批处理）+ 事件委托；跳过可编辑区域，不破坏原链接语义。
   - 样式统一使用 `rwg-` 前缀，不依赖宿主默认样式，支持 `prefers-reduced-motion`，图片默认懒加载。
+  - **界面文案极简原则**：菜单、按钮、标题栏与状态提示文案须极简清晰，避免冗长说明性注释、重复主语与多余副标题；菜单和功能应通过简短动作词、明确图标和布局做到自身不言之明（例如按钮用「重试」「去登录」而非「点击重试」「请先点击此处登录」）。
   - 移动端判定须统一结合 `visualViewport`、紧凑横屏与主指针 `(pointer: coarse)`（不得单靠 `window.innerWidth <= 768` 或 `maxTouchPoints`）；禁止改写宿主 viewport meta 或给宿主 `html`/`body` 设置 `overflow-x: hidden`。
   - 资源结果列表在组件边界内通过 `min-width: 0`、`max-width: 100%`、`overflow-wrap: anywhere` 消除横向溢出，长列表仅纵向滚动并配合覆盖式淡出滚动条。
   - South Plus 移动底部弹窗在视口滚动时关闭；DLsite 移动底部弹窗支持点击弹窗外收起，FAB 临时移至弹窗上方，空间不足时隐藏，关闭后恢复原位置且不写入临时坐标；桌面弹窗空间不足时以 `bottom` 锚定向上展开。

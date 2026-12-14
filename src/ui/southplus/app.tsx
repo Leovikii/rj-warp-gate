@@ -69,8 +69,7 @@ export function SouthPlusApp({ popup, resources, clipboard, cancelHide, startHid
     >
       {loading && <LoadingCard />}
       {error && <div class="rwg-status">
-        <strong>{localize('search_failed')}</strong>
-        <small>{localizeError(error.kind)}</small>
+        <span class="rwg-error">{localizeError(error.kind)}</span>
         <button class="rwg-retry" type="button" disabled={resources.isBusy()} onClick={() => {
           if (!popupState.code) return;
           const resourceProviderIds = Object.entries(state.resources)

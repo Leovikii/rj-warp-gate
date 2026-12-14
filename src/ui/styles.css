@@ -7,7 +7,7 @@
 .rwg-popup__header { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:40px; padding:0 0 10px; margin-bottom:10px; border-bottom:1px solid rgba(255,255,255,.1); }
 .rwg-popup__heading { display:flex; min-width:0; align-items:center; gap:9px; }
 .rwg-popup__heading>strong { color:#f8fafc; font-size:18px; font-weight:800; line-height:1.2; letter-spacing:-.015em; }
-.rwg-popup__brand { display:block; flex:0 0 auto; width:24px; height:24px; border-radius:6px; object-fit:cover; box-shadow:0 1px 5px rgba(124,58,237,.22); }
+.rwg-popup__brand { display:block; flex:0 0 auto; width:24px; height:24px; object-fit:contain; }
 .rwg-popup__code { display:inline-flex; align-items:center; min-height:22px; padding:2px 8px; border:1px solid rgba(148,163,184,.24); border-radius:999px; color:#cbd5e1; background:rgba(148,163,184,.08); font-size:11px; font-weight:700; line-height:1; letter-spacing:.025em; }
 .rwg-popup__close { appearance:none; display:grid; place-items:center; flex:0 0 30px; box-sizing:border-box; width:30px; height:30px; margin:0; padding:0; border:0; border-radius:50%; color:white; background:rgba(255,255,255,.1); cursor:pointer; font-family:inherit; font-size:20px; line-height:1; }
 .rwg-popup__close-icon { display:block; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; }
@@ -71,18 +71,31 @@
 .rwg-skeleton--chip { width:64px; }
 .rwg-skeleton--chip-wide { width:94px; }
 .rwg-status { display:grid; gap:6px; padding:18px; text-align:center; color:#cbd5e1; }
-.rwg-status small { color:#fca5a5; }
+.rwg-error { color:#fca5a5; }
+.rwg-root a.rwg-sign-in { display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:0 6px; gap:5px; color:#c4b5fd; font:600 14px/1.2 system-ui,sans-serif; text-decoration:none; }
+.rwg-root a.rwg-sign-in:hover { color:#ede9fe; text-decoration:underline; text-underline-offset:3px; }
+.rwg-sign-in .rwg-external-icon { width:15px; height:15px; }
+.rwg-sign-in:focus-visible { outline:2px solid #c4b5fd; outline-offset:2px; }
 .rwg-root .rwg-fab { position:fixed!important; z-index:2147483647; left:var(--rwg-fab-left,auto)!important; right:var(--rwg-fab-right,24px)!important; top:var(--rwg-fab-top,auto)!important; bottom:var(--rwg-fab-bottom,24px)!important; transform:none!important; display:flex; align-items:center; gap:10px; min-height:58px; padding:8px 16px 8px 10px; border-radius:30px; border:1px solid var(--rwg-border); color:#f8fafc; background:rgba(30,30,30,.96); box-shadow:0 8px 24px rgba(0,0,0,.35); cursor:grab; opacity:.78; touch-action:none; user-select:none; font:inherit; line-height:1; transition:opacity .18s ease,box-shadow .18s ease; }
 .rwg-root .rwg-fab:hover { opacity:1; transform:none!important; box-shadow:0 10px 28px rgba(0,0,0,.4); }
 .rwg-root .rwg-fab.is-dragging { cursor:grabbing; transform:none!important; }
-.rwg-fab__brand { display:block; width:34px; height:34px; border-radius:8px; object-fit:cover; box-shadow:0 2px 7px rgba(124,58,237,.32); }
+.rwg-fab__brand { display:block; width:34px; height:34px; object-fit:contain; }
 .rwg-fab__sources { display:flex; align-items:center; gap:6px; }
 .rwg-fab__source { display:inline-flex; align-items:center; gap:4px; box-sizing:border-box; min-height:27px; padding:4px 8px; border:1px solid currentColor; border-radius:999px; font-family:"Arial Rounded MT Bold","Trebuchet MS","Avenir Next Rounded",ui-rounded,"Segoe UI",sans-serif; font-size:11px; font-weight:900; line-height:1; letter-spacing:-.025em; white-space:nowrap; }
-.rwg-fab__source>strong { color:inherit; font:inherit; }
+.rwg-fab__source>strong { display:grid; place-items:center; width:2.5em; font:inherit; font-variant-numeric:tabular-nums; color:var(--rwg-state-color); }
+.rwg-fab__source--asmrone>strong { width:15px; }
+.rwg-fab__source svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2.3; stroke-linecap:round; stroke-linejoin:round; }
 .rwg-fab__source--southplus { color:#c4b5fd; background:rgba(139,92,246,.12); border-color:rgba(167,139,250,.3); }
 .rwg-fab__source--asmrone { color:#5eead4; background:rgba(20,184,166,.1); border-color:rgba(45,212,191,.28); }
-.rwg-fab__status-dot { width:6px; height:6px; border-radius:50%; background:#5eead4; box-shadow:0 0 0 2px rgba(45,212,191,.15); }
-.rwg-fab.is-loading { animation:rwg-pulse 1.2s infinite; }
+.rwg-fab__source,.rwg-provider-section { --rwg-state-color:#a78bfa; }
+.rwg-fab__source--asmrone,.rwg-provider-section--asmrone { --rwg-state-color:#2dd4bf; }
+.rwg-root [data-rwg-state="idle"],.rwg-root [data-rwg-state="empty"] { --rwg-state-color:#94a3b8; }
+.rwg-root [data-rwg-state="login"] { --rwg-state-color:#fbbf24; }
+.rwg-root [data-rwg-state="error"] { --rwg-state-color:#f87171; }
+@media (prefers-reduced-motion:no-preference) {
+  .rwg-fab__source[data-rwg-state="loading"]>strong,
+  .rwg-provider-section[data-rwg-state="loading"] .rwg-provider-dot { animation:rwg-pulse 1.2s ease-in-out infinite; }
+}
 .rwg-popup--resources { overflow-x:hidden; overflow-y:auto; scrollbar-width:none; }
 .rwg-popup--resources::-webkit-scrollbar { width:0; height:0; }
 .rwg-popup--resources .rwg-popup__body,
@@ -98,10 +111,11 @@
 .rwg-provider-section--southplus { --rwg-provider-accent:#c4b5fd; }
 .rwg-provider-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; box-sizing:border-box; min-height:46px; padding:7px 9px 7px 11px; border-bottom:1px solid rgba(255,255,255,.075); background:linear-gradient(90deg,color-mix(in srgb,var(--rwg-provider-accent) 8%,transparent),rgba(255,255,255,.015) 60%); }
 .rwg-provider-identity { display:flex; min-width:0; align-items:center; gap:8px; }
-.rwg-provider-dot { flex:0 0 auto; width:7px; height:7px; border-radius:50%; background:var(--rwg-provider-accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--rwg-provider-accent) 14%,transparent); }
+.rwg-provider-dot { flex:0 0 auto; width:7px; height:7px; border-radius:50%; background:var(--rwg-state-color); box-shadow:0 0 0 3px color-mix(in srgb,var(--rwg-state-color) 14%,transparent); }
+.rwg-provider-heading:last-child { border-bottom:0; }
 .rwg-provider-heading h3 { min-width:0; margin:0; color:#e5e7eb; font-family:inherit; font-size:16px; font-weight:750; line-height:1.2; letter-spacing:-.01em; }
 .rwg-provider-count { display:inline-flex; align-items:center; justify-content:center; min-width:25px; min-height:21px; box-sizing:border-box; padding:2px 7px; border:1px solid color-mix(in srgb,var(--rwg-provider-accent) 35%,transparent); border-radius:999px; color:var(--rwg-provider-accent); background:color-mix(in srgb,var(--rwg-provider-accent) 11%,transparent); font-size:11px; font-weight:800; line-height:1; }
-.rwg-provider-content { padding:10px; }
+.rwg-provider-content,.rwg-provider-section .rwg-loading { padding:10px; }
 .rwg-provider-controls { display:flex; align-items:center; gap:7px; }
 .rwg-provider-control { appearance:none; display:grid; place-items:center; flex:0 0 auto; box-sizing:border-box; width:32px; height:32px; padding:0; border:1px solid rgba(167,139,250,.48); border-radius:9px; color:#ddd6fe; background:rgba(124,58,237,.18); cursor:pointer; text-decoration:none!important; transition:background-color .16s ease,border-color .16s ease,color .16s ease; }
 .rwg-provider-control .rwg-external-icon { width:17px; height:17px; }
@@ -148,7 +162,7 @@
 .rwg-popup.rwg-popup--mobile.rwg-popup--work { max-height:var(--rwg-work-popup-max-height,50dvh)!important; padding:13px; border-radius:20px 20px 0 0; }
 .rwg-popup--mobile.rwg-popup--work .rwg-popup__header { gap:10px; min-height:36px; padding-bottom:6px; margin-bottom:9px; }
 .rwg-popup--mobile .rwg-popup__heading>strong { font-size:16px; }
-.rwg-popup--mobile .rwg-popup__brand { width:22px; height:22px; border-radius:5px; }
+.rwg-popup--mobile .rwg-popup__brand { width:22px; height:22px; }
 .rwg-popup--mobile .rwg-popup__code { min-height:20px; padding:2px 7px; font-size:10px; }
 .rwg-popup--mobile.rwg-popup--work .rwg-popup__close { width:30px; height:30px; font-size:20px; }
 .rwg-popup--mobile .rwg-work__hero { grid-template-columns:clamp(116px,34vw,136px) minmax(0,1fr); gap:11px; }

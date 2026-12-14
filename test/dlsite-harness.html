@@ -13,6 +13,8 @@
       <pre id="layout-metrics">打开 Search Result 后自动显示布局测量。</pre>
     </main>
     <script>
+      // ?sp=login&asmr=empty or ?spDelay=1500&count=3. All responses are local.
+      const params = new URLSearchParams(location.search);
       const values = new Map();
       globalThis.__rwgHarness = { requests: [] };
       globalThis.GM_info = { script: { name: 'RJ Warp Gate Harness' } };
@@ -25,27 +27,41 @@
       const request = (options) => {
         globalThis.__rwgHarness.requests.push({ method: options.method || 'GET', url: options.url });
         document.querySelector('#request-count').textContent = String(globalThis.__rwgHarness.requests.length);
+        const source = options.url.includes('search.php') ? 'sp' : 'asmr';
+        const scenario = params.get(source);
+        const delay = Number(params.get(source + 'Delay') ?? 30);
         let aborted = false;
         const timer = setTimeout(() => {
           if (aborted) return;
           let status = 200;
           let payload = '{}';
-          if (options.url.includes('search.php') && options.method === 'POST') {
-            const longTitles = [
+          if (scenario === 'error') {
+            options.ontimeout?.({});
+            return;
+          } else if (source === 'sp' && scenario === 'login') {
+            payload = '<form action="login.php"><input name="pwuser"></form>';
+          } else if (source === 'sp' && options.method === 'POST') {
+            const preview = params.has('preview');
+            const titles = preview ? [
+              'RJ123456 · 雨声与远方的列车',
+              'RJ123456 · 作品讨论与试听感想',
+              'RJ123456 · 翻译与字幕整理',
+            ] : [
               '这是一个用于验证多行排版的超长中文标题，应该完整换行并始终保持在搜索结果卡片范围以内',
               'RJ01234567RJ07654321RJ01111111RJ02222222RJ03333333RJ04444444RJ05555555RJ06666666',
               'https://example.test/resources/really-long-unbroken-path-without-any-natural-wrapping-opportunity',
               'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'.repeat(3),
             ];
-            const rows = Array.from({ length: 12 }, (_, index) => `<tr><td><a href="read.php?tid-${123 + index}.html">${longTitles[index] || `Harness Resource ${index + 1}`}</a></td><td></td><td></td><td><a href="u.php?uid=4">VeryLongAuthorNameWithoutNaturalWrappingOpportunity${index}</a> 2026-07-30</td></tr>`).join('');
-            payload = `<table>${rows}</table>`;
+            const length = Math.min(1000, Math.max(1, Number(params.get('count')) || 12));
+            const rows = Array.from({ length }, (_, index) => `<tr><td><a href="read.php?tid-${123 + index}.html">${titles[index] || `Harness Resource ${index + 1}`}</a></td><td></td><td></td><td><a href="u.php?uid=4">${preview ? ['雾岛', '浅夏', '听风'][index] || '听众' : 'VeryLongAuthorNameWithoutNaturalWrappingOpportunity' + index}</a> 2026-07-30</td></tr>`).join('');
+            payload = scenario === 'empty' ? '抱歉，没有找到匹配结果' : `<table>${rows}</table>`;
           } else if (options.url.includes('search.php')) {
             payload = '<form action="search.php"><input name="keyword"><input name="token" value="csrf"><select name="sch_time"><option value="30" selected>30</option></select></form>';
           } else if (options.url.includes('asmr-200.com')) {
-            payload = '{}';
+            if (scenario === 'empty') status = 404;
           }
           options.onload?.({ readyState: 4, status, statusText: 'OK', responseText: payload, finalUrl: options.url, responseHeaders: '' });
-        }, 30);
+        }, delay);
         return { abort() { aborted = true; clearTimeout(timer); options.onabort?.({}); } };
       };
       globalThis.GM_xmlhttpRequest = request;
@@ -55,7 +71,7 @@
       import '/src/ui/styles.css';
       import { initDlsite } from '/src/sites/dlsite/adapter.tsx';
       if (!/(?:R[JE]|[VB]J)\d{6}(?:\d{2})?/i.test(location.href)) {
-        history.replaceState(null, '', `${location.pathname}?RJ123456`);
+        history.replaceState(null, '', `${location.pathname}?${params}&RJ123456`);
       }
       initDlsite();
 

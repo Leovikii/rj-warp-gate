@@ -4,6 +4,10 @@ type Locale = 'zh_CN' | 'zh_TW' | 'en_US';
 type LocalizedText = Record<Locale, string>;
 
 const localizationMap = {
+    access_denied: { zh_CN: '访问受限', zh_TW: '存取受限', en_US: 'Access denied' },
+    pending: { zh_CN: '待检索', zh_TW: '待檢索', en_US: 'Pending' },
+    available: { zh_CN: '可试听', zh_TW: '可試聽', en_US: 'Available' },
+    result_count: { zh_CN: '{count} 条结果', zh_TW: '{count} 筆結果', en_US: 'Results: {count}' },
     searching: {
         zh_CN: "检索中...",
         zh_TW: "檢索中...",
@@ -19,20 +23,20 @@ const localizationMap = {
         zh_TW: "去 ASMR ONE 試聽",
         en_US: "Listen on ASMR ONE"
     },
-    search_failed: {
-        zh_CN: "检索失败",
-        zh_TW: "檢索失敗",
-        en_US: "Search failed"
+    sign_in: {
+        zh_CN: "登入",
+        zh_TW: "登入",
+        en_US: "Sign in"
     },
     search_queue_timeout: {
-        zh_CN: "南+ 搜索队列繁忙，请稍后手动重试",
-        zh_TW: "南+ 搜尋佇列繁忙，請稍後手動重試",
-        en_US: "The South+ search queue is busy. Please retry manually in a moment."
+        zh_CN: "队列繁忙，请稍后重试",
+        zh_TW: "佇列繁忙，請稍後重試",
+        en_US: "Queue busy, retry later"
     },
     click_to_retry: {
-        zh_CN: "点击重试",
-        zh_TW: "點擊重試",
-        en_US: "click to retry"
+        zh_CN: "重试",
+        zh_TW: "重試",
+        en_US: "Retry"
     },
 
     copy_diagnostics: {
@@ -42,15 +46,15 @@ const localizationMap = {
     },
 
     diagnostics_copied: {
-        zh_CN: "诊断信息已复制",
-        zh_TW: "診斷資訊已複製",
-        en_US: "Diagnostics copied"
+        zh_CN: "已复制",
+        zh_TW: "已複製",
+        en_US: "Copied"
     },
 
     click_to_copy_title: {
-        zh_CN: "点击复制标题",
-        zh_TW: "點擊複製標題",
-        en_US: "Click to copy title"
+        zh_CN: "复制标题",
+        zh_TW: "複製標題",
+        en_US: "Copy title"
     },
 
     dl_count: {
@@ -132,15 +136,15 @@ const localizationMap = {
     },
 
     switch_to_light_mode: {
-        zh_CN: "☀️ 切换至白天模式",
-        zh_TW: "☀️ 切換至白天模式",
-        en_US: "☀️ Switch to Light Mode"
+        zh_CN: "☀️ 白天模式",
+        zh_TW: "☀️ 白天模式",
+        en_US: "☀️ Light Mode"
     },
 
     switch_to_dark_mode: {
-        zh_CN: "🌙 切换至夜间模式",
-        zh_TW: "🌙 切換至夜間模式",
-        en_US: "🌙 Switch to Dark Mode"
+        zh_CN: "🌙 夜间模式",
+        zh_TW: "🌙 夜間模式",
+        en_US: "🌙 Dark Mode"
     }
 } satisfies Record<string, LocalizedText>;
 
@@ -162,7 +166,7 @@ const errorMessages = {
     'aborted': { zh_CN: '请求已取消', zh_TW: '請求已取消', en_US: 'Request canceled' },
     'http': { zh_CN: '服务器返回错误', zh_TW: '伺服器回傳錯誤', en_US: 'Server error' },
     'not-found': { zh_CN: '未找到作品', zh_TW: '找不到作品', en_US: 'Work not found' },
-    'unauthorized': { zh_CN: '请先登录对应站点', zh_TW: '請先登入對應網站', en_US: 'Please sign in to the site' },
+    'unauthorized': { zh_CN: '未登录', zh_TW: '未登入', en_US: 'Not signed in' },
     'rate-limited': { zh_CN: '请求过于频繁，请稍后重试', zh_TW: '請求過於頻繁，請稍後再試', en_US: 'Too many requests. Try again later.' },
     'parse': { zh_CN: '无法解析返回内容', zh_TW: '無法解析回傳內容', en_US: 'Could not read the response' },
     'invalid-data': { zh_CN: '返回数据不完整', zh_TW: '回傳資料不完整', en_US: 'Incomplete response data' },

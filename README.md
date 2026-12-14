@@ -14,11 +14,23 @@ Project homepage: [GitHub](https://github.com/Leovikii/rj-warp-gate). The usersc
 ## 🌟 Features
 
 - **Forum previews**: Click an RJ code on South Plus to view its cover, title, cast, tags, release date, sales, and quick links.
-- **Cross-site search**: Open the floating control on DLsite to find matching South Plus posts and ASMR ONE listening pages.
+- **Cross-site search**: Open the floating control on DLsite to find matching South Plus posts and ASMR ONE listening pages. If needed, select **Sign in** next to South Plus. After signing in on the new tab, return to DLsite and select **Retry**.
 - **Mobile-friendly UI**: Popups stay inside the visible screen and long titles no longer create horizontal scrolling. On DLsite, the floating button moves above the results. Tap it again or tap outside to close the panel and restore the button’s position. If there isn’t enough room, the button hides until you close the panel.
 - **Close and retry**: Press Esc to close either popup. If a preview fails on South Plus, retry to reload the work details and check ASMR ONE again if the first search failed or returned no results.
 - **Faster first preview**: Nearby metadata can load quietly in advance when the browser and network are idle.
 - **Dark mode and languages**: Includes a South Plus dark theme and automatically supports English, Simplified Chinese, and Traditional Chinese.
+
+### Reading the floating button
+
+South Plus (SP) and ASMR ONE update independently. You can open results from one source while the other is still searching. Only sources that support the work appear.
+
+| Status | SP | ASMR |
+| --- | --- | --- |
+| Searching | … | … |
+| Available | Post count, capped at 999+ | ✓ Ready to play |
+| No results | 0 | − |
+| Signed out | Amber lock. Open the panel and select **Sign in**. | Not applicable |
+| Request failed | Red ! | Red ! |
 
 ## 🚀 Installation
 
